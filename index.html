@@ -356,7 +356,7 @@
       pointer-events: none; text-anchor: middle; dominant-baseline: central;
     }
     .zone-box { fill: #f1f5f9; stroke: #94a3b8; stroke-width: 1.5; }
-    .aisle-match { fill: #ffd600 !important; stroke: #b45309; stroke-width: 5; }
+    .aisle-match:not(.aisle-active) { fill: #ffd600 !important; stroke: #b45309; stroke-width: 5; }
     .match-pin { fill: #ffd600; stroke: #b45309; stroke-width: 5; pointer-events: none; }
     .aisle-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .aisle-chip {
@@ -369,7 +369,7 @@
       0%, 100% { fill: #d91e2a; stroke: #8f0f18; stroke-width: 5; }
       50% { fill: #f0505a; stroke: #8f0f18; stroke-width: 8; }
     }
-    .aisle-active { animation: pulseAisle 1.1s infinite ease-in-out !important; }
+    .aisle-active { fill: #d91e2a; animation: pulseAisle 1.1s infinite ease-in-out !important; }
     .aisle-label-active { fill: #fff !important; }
     .zone-pin { fill: #d91e2a; stroke: #fff; stroke-width: 5; pointer-events: none; }
 
