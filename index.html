@@ -480,6 +480,7 @@
   const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT801f6h2OdUT9-Z8WS78-9hA8RTER_HFKTD5dT0XfSWOyFJc4rlwbVflHt6AYGPflBuCuznVMX_uof/pub?output=xlsx";
 
   const UPDATE_SHEET = "ACTUALIZACION";
+  const WARNING_SHEET = "ADVERTENCIA";
 
   // --- IndexedDB para persistir el Excel cargado ---
   const DB_NAME = "EasyBuscadorDB";
@@ -645,7 +646,7 @@
     // Hoja que el script de la planilla rellena con la fecha del último cambio
     const infoSheet = workbook.Sheets[UPDATE_SHEET];
     const updatedAt = infoSheet && infoSheet.B1 ? String(infoSheet.B1.w || infoSheet.B1.v || "").trim() : "";
-    const sheetNames = workbook.SheetNames.filter((n) => n !== UPDATE_SHEET);
+    const sheetNames = workbook.SheetNames.filter((n) => n !== UPDATE_SHEET && n !== WARNING_SHEET);
 
     sheetNames.forEach((sheetName) => {
       const sheet = workbook.Sheets[sheetName];
