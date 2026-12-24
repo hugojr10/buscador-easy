@@ -344,20 +344,57 @@
       background: #fdfdfd;
     }
 
-    .aisle-rect { stroke: #475569; stroke-width: 1.5; cursor: pointer; }
-    .aisle-rect:hover { stroke: #d91e2a; stroke-width: 4; }
+    .aisle-rect {
+      fill: #f0f4f8;
+      stroke: #475569;
+      stroke-width: 1.4;
+      cursor: pointer;
+      transition: fill 0.2s;
+    }
+
+    .aisle-rect:hover {
+      fill: #dbeafe;
+    }
+
     .aisle-label {
-      font-size: 32px; font-weight: 800; fill: #1e293b;
-      pointer-events: none; text-anchor: middle; dominant-baseline: central;
+      font-size: 11px;
+      font-weight: 700;
+      fill: #1e293b;
+      pointer-events: none;
+      text-anchor: middle;
+      dominant-baseline: central;
     }
-    .aisle-label.v { font-size: 27px; letter-spacing: -1px; }
-    .sector-label {
-      font-size: 21px; font-weight: 700; fill: #475569;
-      pointer-events: none; text-anchor: middle; dominant-baseline: central;
+
+    .zone-box {
+      fill: #f8fafc;
+      stroke: #94a3b8;
+      stroke-width: 1;
     }
-    .zone-box { fill: #f1f5f9; stroke: #94a3b8; stroke-width: 1.5; }
-    .aisle-match:not(.aisle-active) { fill: #ffd600 !important; stroke: #b45309; stroke-width: 5; }
-    .match-pin { fill: #ffd600; stroke: #b45309; stroke-width: 5; pointer-events: none; }
+
+    .zone-label {
+      font-size: 9.5px;
+      fill: #475569;
+      font-weight: 600;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+    }
+
+    @keyframes pulseAisle {
+      0% { fill: #ffeb3b; stroke: #d91e2a; stroke-width: 3.5; }
+      50% { fill: #ff9800; stroke: #b71c1c; stroke-width: 4.5; }
+      100% { fill: #ffeb3b; stroke: #d91e2a; stroke-width: 3.5; }
+    }
+
+    .aisle-active {
+      animation: pulseAisle 1.1s infinite ease-in-out !important;
+    }
+
+    .aisle-label-active {
+      fill: #9b0000 !important;
+      font-size: 12.5px !important;
+    }
+    .aisle-match:not(.aisle-active) { fill: #ffeb3b !important; stroke: #b45309; stroke-width: 2.5; }
     .aisle-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .aisle-chip {
       background: #ffd600; border: 1px solid #b45309; border-radius: 6px; padding: 6px 10px;
@@ -365,13 +402,6 @@
     }
     .aisle-chip span { font-weight: 400; }
     .aisle-chip.on { background: #d91e2a; border-color: #8f0f18; color: #fff; }
-    @keyframes pulseAisle {
-      0%, 100% { fill: #d91e2a; stroke: #8f0f18; stroke-width: 5; }
-      50% { fill: #f0505a; stroke: #8f0f18; stroke-width: 8; }
-    }
-    .aisle-active { fill: #d91e2a; animation: pulseAisle 1.1s infinite ease-in-out !important; }
-    .aisle-label-active { fill: #fff !important; }
-    .zone-pin { fill: #d91e2a; stroke: #fff; stroke-width: 5; pointer-events: none; }
 
     .group-title {
       margin: 12px 2px 8px; font-size: 0.8rem; font-weight: 700;
@@ -470,11 +500,127 @@
     <div class="map-body">
       <div class="selected-aisle-banner" id="selectedBanner"></div>
 
-      <!-- Mapa simplificado: el orden de los pasillos sale del plano de la tienda (no está a escala) -->
+      <!-- Mapa Vectorial Interactivo basado en plano A&R-E900-1 -->
       <div id="interactiveMapContainer">
-        <svg id="storeSvg" viewBox="0 0 1160 1200" xmlns="http://www.w3.org/2000/svg"></svg>
+        <svg id="storeSvg" viewBox="0 0 820 560" xmlns="http://www.w3.org/2000/svg">
+          <!-- Fondo tienda -->
+          <rect x="8" y="8" width="804" height="544" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" />
+
+          <!-- Patio de camiones (Derecha, igual al PDF) -->
+          <rect x="695" y="18" width="108" height="310" class="zone-box" fill="#f1f5f9" />
+          <text x="749" y="160" class="zone-label" transform="rotate(-90 749 160)">PATIO CAMIONES (450,80 m²)</text>
+
+          <rect x="695" y="335" width="108" height="60" class="zone-box" fill="#e2e8f0" />
+          <text x="749" y="365" class="zone-label">SALA BOMBAS</text>
+
+          <rect x="695" y="402" width="108" height="138" class="zone-box" fill="#f1f5f9" />
+          <text x="749" y="471" class="zone-label" transform="rotate(-90 749 471)">PATIO CAMIONES (128 m²)</text>
+
+          <!-- Áreas izquierda de la tienda -->
+          <rect x="18" y="18" width="180" height="125" class="zone-box" />
+          <text x="108" y="80" class="zone-label">MUEBLES / ORGANIZACIÓN / JARDÍN</text>
+
+          <rect x="18" y="152" width="180" height="125" class="zone-box" />
+          <text x="108" y="214" class="zone-label">CERÁMICAS / PISOS / PINTURAS</text>
+
+          <rect x="18" y="286" width="180" height="130" class="zone-box" />
+          <text x="108" y="351" class="zone-label">PUERTAS / VENTANAS / MOLDURAS</text>
+
+          <rect x="208" y="18" width="135" height="260" class="zone-box" />
+          <text x="275" y="148" class="zone-label">BAÑO / COCINA / ILUMINACIÓN</text>
+
+          <rect x="208" y="286" width="135" height="130" class="zone-box" />
+          <text x="275" y="351" class="zone-label">MUEBLES / TEMPORADA</text>
+
+          <!-- Zona inferior: Cajas & Acceso -->
+          <rect x="18" y="445" width="380" height="95" class="zone-box" fill="#eef2ff" />
+          <text x="208" y="492" class="zone-label">LÍNEA DE CAJAS / CONTROL CAJAS / ACCESO PRINCIPAL</text>
+
+          <rect x="408" y="445" width="150" height="95" class="zone-box" fill="#fef2f2" />
+          <text x="483" y="492" class="zone-label">BAÑOS / ADM. / BODEGA</text>
+
+          <!-- BLOQUE PASILLOS VERTICALES 65, 66, 67 (Arriba Centro-Derecha) -->
+          <g data-aisle="65">
+            <rect id="aisle-65" x="360" y="26" width="44" height="190" rx="4" class="aisle-rect" />
+            <text id="label-65" x="382" y="121" class="aisle-label" transform="rotate(-90 382 121)">PASILLO 65 (Plomería)</text>
+          </g>
+          <g data-aisle="66">
+            <rect id="aisle-66" x="412" y="26" width="44" height="190" rx="4" class="aisle-rect" />
+            <text id="label-66" x="434" y="121" class="aisle-label" transform="rotate(-90 434 121)">PASILLO 66 (Bombas/Filtros)</text>
+          </g>
+          <g data-aisle="67">
+            <rect id="aisle-67" x="464" y="26" width="44" height="190" rx="4" class="aisle-rect" />
+            <text id="label-67" x="486" y="121" class="aisle-label" transform="rotate(-90 486 121)">PASILLO 67 (Gas/Llaves)</text>
+          </g>
+
+          <!-- BLOQUE PASILLOS VERTICALES 47, 46, 45 (Abajo Centro-Derecha) -->
+          <g data-aisle="47">
+            <rect id="aisle-47" x="360" y="234" width="44" height="195" rx="4" class="aisle-rect" />
+            <text id="label-47" x="382" y="331" class="aisle-label" transform="rotate(-90 382 331)">PASILLO 47 (Com./Seg.)</text>
+          </g>
+          <g data-aisle="46">
+            <rect id="aisle-46" x="412" y="234" width="44" height="195" rx="4" class="aisle-rect" />
+            <text id="label-46" x="434" y="331" class="aisle-label" transform="rotate(-90 434 331)">PASILLO 46 (Electricidad)</text>
+          </g>
+          <g data-aisle="45">
+            <rect id="aisle-45" x="464" y="234" width="44" height="195" rx="4" class="aisle-rect" />
+            <text id="label-45" x="486" y="331" class="aisle-label" transform="rotate(-90 486 331)">PASILLO 45 (Teclas/Cintas)</text>
+          </g>
+
+          <!-- PASILLO 44 (Corredor vertical separador) -->
+          <g data-aisle="44">
+            <rect id="aisle-44" x="516" y="26" width="28" height="403" rx="4" class="aisle-rect" />
+            <text id="label-44" x="530" y="227" class="aisle-label" transform="rotate(-90 530 227)">PASILLO 44</text>
+          </g>
+
+          <!-- BLOQUE PASILLOS HORIZONTALES 34 AL 43 (Columna derecha) -->
+          <g data-aisle="34">
+            <rect id="aisle-34" x="554" y="26" width="130" height="33" rx="4" class="aisle-rect" />
+            <text id="label-34" x="619" y="42" class="aisle-label">PASILLO 34 (Cerraduras)</text>
+          </g>
+          <g data-aisle="35">
+            <rect id="aisle-35" x="554" y="64" width="130" height="33" rx="4" class="aisle-rect" />
+            <text id="label-35" x="619" y="80" class="aisle-label">PASILLO 35 (Bisagras)</text>
+          </g>
+          <g data-aisle="36">
+            <rect id="aisle-36" x="554" y="102" width="130" height="33" rx="4" class="aisle-rect" />
+            <text id="label-36" x="619" y="118" class="aisle-label">PASILLO 36 (Clavos/Cintas)</text>
+          </g>
+          <g data-aisle="37">
+            <rect id="aisle-37" x="554" y="140" width="130" height="33" rx="4" class="aisle-rect" />
+            <text id="label-37" x="619" y="156" class="aisle-label">PASILLO 37 (Tornillos/Cajas)</text>
+          </g>
+          <g data-aisle="38">
+            <rect id="aisle-38" x="554" y="178" width="130" height="33" rx="4" class="aisle-rect" />
+            <text id="label-38" x="619" y="194" class="aisle-label">PASILLO 38 (Automotor)</text>
+          </g>
+          <g data-aisle="39">
+            <rect id="aisle-39" x="554" y="216" width="130" height="33" rx="4" class="aisle-rect" />
+            <text id="label-39" x="619" y="232" class="aisle-label">PASILLO 39 (Seguridad/Ropa)</text>
+          </g>
+          <g data-aisle="40">
+            <rect id="aisle-40" x="554" y="254" width="130" height="33" rx="4" class="aisle-rect" />
+            <text id="label-40" x="619" y="270" class="aisle-label">PASILLO 40 (Herr. Manuales)</text>
+          </g>
+          <g data-aisle="41">
+            <rect id="aisle-41" x="554" y="292" width="130" height="33" rx="4" class="aisle-rect" />
+            <text id="label-41" x="619" y="308" class="aisle-label">PASILLO 41 (Generadores)</text>
+          </g>
+          <g data-aisle="42">
+            <rect id="aisle-42" x="554" y="330" width="130" height="33" rx="4" class="aisle-rect" />
+            <text id="label-42" x="619" y="346" class="aisle-label">PASILLO 42 (Estacionarias)</text>
+          </g>
+          <g data-aisle="43">
+            <rect id="aisle-43" x="554" y="368" width="130" height="33" rx="4" class="aisle-rect" />
+            <text id="label-43" x="619" y="384" class="aisle-label">PASILLO 43 (Portátiles/Acc.)</text>
+          </g>
+
+          <!-- Bahía de Herramientas -->
+          <rect x="554" y="408" width="130" height="32" rx="4" class="zone-box" fill="#fee2e2" />
+          <text x="619" y="424" class="zone-label">BAHÍA HERRAMIENTAS</text>
+        </svg>
         <p style="font-size: 0.78rem; color: var(--muted); margin: 8px 0 0;">
-          Mapa de referencia, no está a escala. Toca un pasillo para ver qué hay ahí, o elige un resultado para marcarlo. En amarillo, todos los pasillos con coincidencias; en rojo, el que elegiste.
+          Toca un pasillo del mapa para ver sus productos, o elige un resultado para iluminarlo aquí. En amarillo, todos los pasillos con coincidencias.
         </p>
       </div>
 
@@ -973,19 +1119,20 @@
     // En el mapa se marcan a la vez todos los lugares con coincidencias
     if (!tokens.length && !fAisle && !fSheet) return clearSelection();
     const found = new Set([...Object.keys(perAisle), ...(tokens.length ? allZones.map((z) => z.num).filter(Boolean) : [])]);
-    const spots = tokens.length ? allZones.filter((z) => !z.num && PUNTOS[z.lugar]) : [];
+    const spots = tokens.length ? allZones.filter((z) => !z.num) : [];
     document.querySelectorAll(".aisle-rect").forEach((el) => el.classList.remove("aisle-match"));
     found.forEach((n) => document.getElementById(`aisle-${n}`)?.classList.add("aisle-match"));
-    document.getElementById("matchPins").innerHTML = spots
-      .map((z) => `<circle class="match-pin" r="15" cx="${PUNTOS[z.lugar][0]}" cy="${PUNTOS[z.lugar][1]}" />`).join("");
+    matchAisles = found;
 
     if (found.size + spots.length > 1) {
-      highlightAisle(fAisle, fAisle ? null : {});
+      highlightAisle(fAisle, true);
+      const off = list => list.filter((n) => !onMap(n));
       const list = [...found].sort((x, y) => (perAisle[y] || 0) - (perAisle[x] || 0) || x - y);
-      showBanner(`📍 <strong>${escapeHtml(text)}</strong> está en ${found.size + spots.length} lugares, todos marcados en el mapa:` +
+      showBanner(`📍 <strong>${escapeHtml(text)}</strong> está en ${found.size + spots.length} lugares:` +
         `<div class="aisle-chips">` + list.map((n) =>
           `<button class="aisle-chip${n === fAisle ? " on" : ""}" data-n="${n}">Pasillo ${n}${perAisle[n] ? ` <span>(${perAisle[n].toLocaleString("es-CL")})</span>` : ""}</button>`).join("") +
-        `</div>` + (spots.length ? `<div style="margin-top:6px">También en: ${escapeHtml(spots.map((z) => z.lugar).join(" · "))}</div>` : ""));
+        `</div>` + (spots.length ? `<div style="margin-top:6px">También en: ${escapeHtml(spots.map((z) => z.lugar).join(" · "))}</div>` : "") +
+        (off(list).length ? `<div style="margin-top:6px">No aparece${off(list).length > 1 ? "n" : ""} en este mapa: pasillo${off(list).length > 1 ? "s" : ""} ${off(list).join(", ")}</div>` : ""));
       selectedBanner.querySelectorAll(".aisle-chip").forEach((c) => c.addEventListener("click", () => pickAisle(c.dataset.n)));
       return;
     }
@@ -995,8 +1142,9 @@
   }
 
   // Elegir un pasillo (o soltarlo). Si la búsqueda tiene coincidencias ahí, se conserva
+  let matchAisles = new Set();
   function pickAisle(num) {
-    if (!document.getElementById(`aisle-${num}`)?.classList.contains("aisle-match")) searchInput.value = "";
+    if (!matchAisles.has(num)) searchInput.value = "";
     aisleFilter.value = aisleFilter.value === num ? "" : num;
     runSearch();
   }
@@ -1018,74 +1166,18 @@
   }
 
   function showZoneOnMap(z) {
-    highlightAisle(z.num, z.num ? null : z);
-    showBanner(`📍 <strong>${escapeHtml(zoneName(z))}</strong> · ${escapeHtml(z.sector)}<br />${escapeHtml(z.prod.join(" · "))}`);
+    highlightAisle(z.num, true);
+    showBanner(`📍 <strong>${escapeHtml(zoneName(z))}</strong> · ${escapeHtml(z.sector)}${onMap(z.num) ? "" : " <em>(no aparece en este mapa)</em>"}<br />${escapeHtml(z.prod.join(" · "))}`);
   }
 
   // --- Mapa ---
-  const COLORES = {
-    pintura: "#fde2e4", muebles: "#ede0d4", hogar: "#e2ece9", jardin: "#d8f3dc", pisos: "#e9ecef",
-    bano: "#d7e9f7", deco: "#f3e1f7", puertas: "#f1e3c8", ferreteria: "#ffe5cc", herramientas: "#ffdede"
-  };
-  // [pasillos, x, y, ancho, alto, paso x, paso y, color]
-  const BLOQUES = [
-    [[20, 19, 18, 17], 70, 50, 225, 40, 0, 52, "pintura"],
-    [[16, 15, 14, 13], 70, 258, 225, 40, 0, 52, "muebles"],
-    [[12, 11, 10, 9, 8], 70, 466, 225, 40, 0, 52, "hogar"],
-    [[7, 6, 5, 4, 3, 2, 1], 70, 726, 225, 40, 0, 52, "jardin"],
-    [[24, 25, 26, 27, 28, 29], 400, 50, 44, 290, 64, 0, "pisos"],
-    [[23, 57, 56, 55, 54, 53], 385, 410, 130, 40, 0, 52, "bano"],
-    [[60, 61, 62, 63], 560, 520, 40, 196, 47, 0, "bano"],
-    [[64, 65, 66, 67], 750, 410, 40, 306, 47, 0, "bano"],
-    [[52], 385, 770, 130, 40, 0, 0, "deco"],
-    [[51, 50, 49, 48, 47, 46, 45, 44], 540, 770, 40, 220, 50, 0, "deco"],
-    [[30, 31, 32, 33], 970, 390, 150, 40, 0, 52, "puertas"],
-    [[34, 35, 36, 37], 970, 598, 150, 40, 0, 52, "ferreteria"],
-    [[38, 39, 40, 41, 42, 43], 970, 806, 150, 40, 0, 52, "herramientas"]
-  ];
-  const TEXTOS = [
-    ["PINTURA Y MUEBLES", 182, 28], ["PISOS Y CERÁMICAS", 582, 28], ["BAÑO, COCINA Y ELECTRO", 660, 386],
-    ["DECO, ILUMINACIÓN Y ELECTRICIDAD", 660, 748], ["JARDÍN Y TEMPORADA", 182, 1112],
-    ["PUERTAS Y FERRETERÍA", 1022, 364], ["HERRAMIENTAS", 1045, 1138]
-  ];
-  // Zonas sin número: posición en este mapa
-  const PUNTOS = {
-    "TRASERA PINTURAS": [38, 95], "TRASERA PASILLOS 1 AL 16": [38, 640], "BAHÍA DE MUEBLES": [325, 300],
-    "PASILLO PRINCIPAL (ACCESO A PATIO)": [340, 165], "PASILLO CENTRAL PINTURAS": [370, 220], "TRASERA FLOORING": [690, 50],
-    "CABECERA 29": [760, 355], "ISLA MAYORISTA": [860, 340], "VENTA MAYORISTA": [1040, 325], "ISLA BAÑOS Y COCINA": [635, 455],
-    "PASILLO CENTRAL": [340, 720], "CABECERA 52 (DECO)": [372, 830], "ZONA DECO": [450, 880], "MESAS DECO": [450, 965],
-    "BAHÍA DE PARRILLAS": [325, 900], "CABECERA 3": [312, 955], "ISLA TEMPORADA": [325, 1010], "ISLA TEMPORADA JARDÍN": [325, 1035],
-    "MARQUESINA JARDÍN": [325, 1165], "TRASERA FERRETERÍA": [1138, 700]
-  };
+  const onMap = (n) => !!document.getElementById(`aisle-${n}`);
 
-  (function drawMap() {
-    let h = `<rect x="6" y="6" width="1148" height="1188" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="3" />`;
-    h += `<rect x="385" y="836" width="130" height="154" rx="8" class="zone-box" /><text x="450" y="913" class="sector-label">ISLA DECO</text>`;
-    h += `<rect x="560" y="410" width="181" height="94" rx="8" class="zone-box" /><text x="650" y="457" class="sector-label">ISLA BAÑO</text>`;
-    h += `<rect x="385" y="1050" width="545" height="80" rx="8" class="zone-box" /><text x="657" y="1090" class="sector-label">CAJAS Y ENTRADA</text>`;
-    BLOQUES.forEach(([nums, x, y, w, ht, dx, dy, c]) => nums.forEach((n, i) => {
-      const X = x + dx * i, Y = y + dy * i;
-      h += `<g data-aisle="${n}"><title>Pasillo ${n}</title><rect id="aisle-${n}" class="aisle-rect" x="${X}" y="${Y}" width="${w}" height="${ht}" rx="7" fill="${COLORES[c]}" />` +
-        `<text id="label-${n}" class="aisle-label${w < 60 ? " v" : ""}" x="${X + w / 2}" y="${Y + ht / 2 + 1}">${n}</text></g>`;
-    }));
-    TEXTOS.forEach(([t, x, y]) => (h += `<text x="${x}" y="${y}" class="sector-label">${t}</text>`));
-    h += `<g id="matchPins"></g>`;
-    h += `<circle id="zonePin" class="zone-pin" r="20" cx="0" cy="0" style="display:none" />`;
-    document.getElementById("storeSvg").innerHTML = h;
-  })();
-
-  function highlightAisle(aisleNum, zone) {
+  function highlightAisle(aisleNum, keepMatches) {
     document.querySelectorAll(".aisle-active").forEach((el) => el.classList.remove("aisle-active"));
     document.querySelectorAll(".aisle-label-active").forEach((el) => el.classList.remove("aisle-label-active"));
-    const pin = document.getElementById("zonePin");
-    const pt = zone && PUNTOS[zone.lugar];
-    pin.style.display = pt ? "" : "none";
-    if (pt) { pin.setAttribute("cx", pt[0]); pin.setAttribute("cy", pt[1]); }
     if (!aisleNum) {
-      if (!zone) {
-        document.querySelectorAll(".aisle-match").forEach((el) => el.classList.remove("aisle-match"));
-        document.getElementById("matchPins").innerHTML = "";
-      }
+      if (!keepMatches) document.querySelectorAll(".aisle-match").forEach((el) => el.classList.remove("aisle-match"));
       return;
     }
     document.getElementById(`aisle-${aisleNum}`)?.classList.add("aisle-active");
