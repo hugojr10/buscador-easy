@@ -607,6 +607,8 @@
   // Pega aquí el enlace de "Archivo > Compartir > Publicar en la web" (documento completo, formato .xlsx)
   const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT801f6h2OdUT9-Z8WS78-9hA8RTER_HFKTD5dT0XfSWOyFJc4rlwbVflHt6AYGPflBuCuznVMX_uof/pub?output=xlsx";
 
+  const UPDATE_SHEET = "ACTUALIZACION";
+
   // --- IndexedDB para persistir el Excel cargado ---
   const DB_NAME = "EasyBuscadorDB";
   const STORE_NAME = "catalog";
@@ -663,7 +665,12 @@
     const items = [];
     const seen = new Set();
 
-    workbook.SheetNames.forEach((sheetName) => {
+    // Hoja que el script de la planilla rellena con la fecha del último cambio
+    const infoSheet = workbook.Sheets[UPDATE_SHEET];
+    const updatedAt = infoSheet && infoSheet.B1 ? String(infoSheet.B1.w || infoSheet.B1.v || "").trim() : "";
+    const sheetNames = workbook.SheetNames.filter((n) => n !== UPDATE_SHEET);
+
+    sheetNames.forEach((sheetName) => {
       const sheet = workbook.Sheets[sheetName];
       const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
       if (!rows || rows.length < 2) return;
@@ -751,7 +758,7 @@
       }
     });
 
-    return { items, sheetCount: workbook.SheetNames.length };
+    return { items, sheetCount: sheetNames.length, updatedAt };
   }
 
   // --- Elementos DOM ---
@@ -964,8 +971,9 @@
       const buf = await res.arrayBuffer();
       const parsed = parseWorkbook(XLSX.read(buf, { type: "array" }));
       if (!parsed.items.length) throw new Error("La planilla llegó sin productos");
-      const now = new Date().toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" });
-      const fileName = `Planilla online (leída ${now})`;
+      const fileName = parsed.updatedAt
+        ? `Planilla online · Última actualización: ${parsed.updatedAt}`
+        : "Planilla online";
       initCatalog(parsed.items, parsed.sheetCount, fileName);
       try {
         await saveCatalogToDB({ items: parsed.items, sheetCount: parsed.sheetCount, fileName });
