@@ -394,7 +394,8 @@
       fill: #9b0000 !important;
       font-size: 12.5px !important;
     }
-    .aisle-match:not(.aisle-active) { fill: #ffeb3b !important; stroke: #b45309; stroke-width: 2.5; }
+    .aisle-match { fill: #ffeb3b; stroke: #b45309; stroke-width: 2.5; animation: pulseAisle 1.1s infinite ease-in-out; }
+    #storeSvg.picked .aisle-match:not(.aisle-active) { animation: none; }
     .aisle-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .aisle-chip {
       background: #ffd600; border: 1px solid #b45309; border-radius: 6px; padding: 6px 10px;
@@ -539,38 +540,35 @@
           <rect x="408" y="445" width="150" height="95" class="zone-box" fill="#fef2f2" />
           <text x="483" y="492" class="zone-label">BAÑOS / ADM. / BODEGA</text>
 
-          <!-- BLOQUE PASILLOS VERTICALES 65, 66, 67 (Arriba Centro-Derecha) -->
+          <!-- PASILLOS VERTICALES: arriba (vacío, 65, 66, 67) y su continuación abajo (47, 46, 45, 44) -->
+          <rect x="360" y="26" width="40" height="190" rx="4" class="zone-box" />
           <g data-aisle="65">
-            <rect id="aisle-65" x="360" y="26" width="44" height="190" rx="4" class="aisle-rect" />
-            <text id="label-65" x="382" y="121" class="aisle-label" transform="rotate(-90 382 121)">PASILLO 65 (Plomería)</text>
+            <rect id="aisle-65" x="408" y="26" width="40" height="190" rx="4" class="aisle-rect" />
+            <text id="label-65" x="428" y="121" class="aisle-label" transform="rotate(-90 428 121)">PASILLO 65 (Plomería)</text>
           </g>
           <g data-aisle="66">
-            <rect id="aisle-66" x="412" y="26" width="44" height="190" rx="4" class="aisle-rect" />
-            <text id="label-66" x="434" y="121" class="aisle-label" transform="rotate(-90 434 121)">PASILLO 66 (Bombas/Filtros)</text>
+            <rect id="aisle-66" x="456" y="26" width="40" height="190" rx="4" class="aisle-rect" />
+            <text id="label-66" x="476" y="121" class="aisle-label" transform="rotate(-90 476 121)">PASILLO 66 (Bombas/Filtros)</text>
           </g>
           <g data-aisle="67">
-            <rect id="aisle-67" x="464" y="26" width="44" height="190" rx="4" class="aisle-rect" />
-            <text id="label-67" x="486" y="121" class="aisle-label" transform="rotate(-90 486 121)">PASILLO 67 (Gas/Llaves)</text>
+            <rect id="aisle-67" x="504" y="26" width="40" height="190" rx="4" class="aisle-rect" />
+            <text id="label-67" x="524" y="121" class="aisle-label" transform="rotate(-90 524 121)">PASILLO 67 (Gas/Llaves)</text>
           </g>
-
-          <!-- BLOQUE PASILLOS VERTICALES 47, 46, 45 (Abajo Centro-Derecha) -->
           <g data-aisle="47">
-            <rect id="aisle-47" x="360" y="234" width="44" height="195" rx="4" class="aisle-rect" />
-            <text id="label-47" x="382" y="331" class="aisle-label" transform="rotate(-90 382 331)">PASILLO 47 (Com./Seg.)</text>
+            <rect id="aisle-47" x="360" y="234" width="40" height="195" rx="4" class="aisle-rect" />
+            <text id="label-47" x="380" y="331" class="aisle-label" transform="rotate(-90 380 331)">PASILLO 47 (Com./Seg.)</text>
           </g>
           <g data-aisle="46">
-            <rect id="aisle-46" x="412" y="234" width="44" height="195" rx="4" class="aisle-rect" />
-            <text id="label-46" x="434" y="331" class="aisle-label" transform="rotate(-90 434 331)">PASILLO 46 (Electricidad)</text>
+            <rect id="aisle-46" x="408" y="234" width="40" height="195" rx="4" class="aisle-rect" />
+            <text id="label-46" x="428" y="331" class="aisle-label" transform="rotate(-90 428 331)">PASILLO 46 (Electricidad)</text>
           </g>
           <g data-aisle="45">
-            <rect id="aisle-45" x="464" y="234" width="44" height="195" rx="4" class="aisle-rect" />
-            <text id="label-45" x="486" y="331" class="aisle-label" transform="rotate(-90 486 331)">PASILLO 45 (Teclas/Cintas)</text>
+            <rect id="aisle-45" x="456" y="234" width="40" height="195" rx="4" class="aisle-rect" />
+            <text id="label-45" x="476" y="331" class="aisle-label" transform="rotate(-90 476 331)">PASILLO 45 (Teclas/Cintas)</text>
           </g>
-
-          <!-- PASILLO 44 (Corredor vertical separador) -->
           <g data-aisle="44">
-            <rect id="aisle-44" x="516" y="26" width="28" height="403" rx="4" class="aisle-rect" />
-            <text id="label-44" x="530" y="227" class="aisle-label" transform="rotate(-90 530 227)">PASILLO 44</text>
+            <rect id="aisle-44" x="504" y="234" width="40" height="195" rx="4" class="aisle-rect" />
+            <text id="label-44" x="524" y="331" class="aisle-label" transform="rotate(-90 524 331)">PASILLO 44</text>
           </g>
 
           <!-- BLOQUE PASILLOS HORIZONTALES 34 AL 43 (Columna derecha) -->
@@ -1174,6 +1172,7 @@
   const onMap = (n) => !!document.getElementById(`aisle-${n}`);
 
   function highlightAisle(aisleNum, keepMatches) {
+    document.getElementById("storeSvg").classList.toggle("picked", !!aisleNum); // sin pasillo elegido parpadean todas las coincidencias
     document.querySelectorAll(".aisle-active").forEach((el) => el.classList.remove("aisle-active"));
     document.querySelectorAll(".aisle-label-active").forEach((el) => el.classList.remove("aisle-label-active"));
     if (!aisleNum) {
