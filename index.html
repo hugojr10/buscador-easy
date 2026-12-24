@@ -212,21 +212,6 @@
       font-size: 0.86rem;
     }
 
-    .dropzone {
-      margin: 16px;
-      border: 2px dashed #b9c3cf;
-      border-radius: 10px;
-      padding: 28px 16px;
-      text-align: center;
-      background: #f9fbfd;
-      transition: border-color 0.15s, background 0.15s;
-    }
-
-    .dropzone.dragover {
-      border-color: var(--primary);
-      background: #fff5f5;
-    }
-
     .results-list {
       max-height: 68vh;
       overflow-y: auto;
@@ -335,27 +320,6 @@
       background: #fafbfc;
     }
 
-    .map-tabs {
-      display: flex;
-      gap: 6px;
-    }
-
-    .tab-btn {
-      padding: 6px 12px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: #fff;
-      cursor: pointer;
-      font-size: 0.83rem;
-      font-weight: 600;
-    }
-
-    .tab-btn.active {
-      background: var(--dark);
-      color: #fff;
-      border-color: var(--dark);
-    }
-
     .map-body {
       padding: 12px;
       background: #fff;
@@ -430,18 +394,6 @@
       font-size: 12.5px !important;
     }
 
-    #pdfViewerContainer {
-      display: none;
-      text-align: center;
-    }
-
-    #pdfFrame {
-      width: 100%;
-      height: 560px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-    }
-
     .empty-state {
       text-align: center;
       color: var(--muted);
@@ -449,7 +401,6 @@
       font-size: 0.94rem;
     }
 
-    input[type="file"] { display: none; }
   </style>
 </head>
 <body>
@@ -463,19 +414,14 @@
     </div>
   </div>
   <div class="header-actions">
-    <label class="btn btn-primary" for="excelFileInput">📂 Cargar Excel (.xlsx)</label>
-    <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" />
-    <label class="btn btn-secondary" for="pdfFileInput">🗺️ Cargar Mapa PDF</label>
-    <input type="file" id="pdfFileInput" accept=".pdf" />
     <button class="btn btn-secondary" id="refreshBtn" title="Traer la última versión de la planilla">🔄 Actualizar</button>
-    <button class="btn btn-outline" id="clearDbBtn" title="Borrar datos guardados">🗑️ Limpiar</button>
   </div>
 </header>
 
 <div class="status-bar">
   <div class="status-pill">
     <span class="dot warn" id="statusDot"></span>
-    <span id="statusText">Sin base de datos cargada. Carga tu archivo Excel para comenzar.</span>
+    <span id="statusText">Cargando productos...</span>
   </div>
   <div id="statsText">0 productos · 0 hojas</div>
 </div>
@@ -512,16 +458,9 @@
       </div>
     </div>
 
-    <div class="dropzone" id="dropzone">
-      <strong>Arrastra aquí tu archivo Excel</strong> o haz clic en <em>"Cargar Excel (.xlsx)"</em>.<br />
-      <span style="font-size: 0.84rem; color: var(--muted);">
-        La base se guardará automáticamente en este navegador para próximas consultas.
-      </span>
-    </div>
-
     <div class="results-list" id="resultsList">
       <div class="empty-state">
-        Carga tu archivo Excel para buscar por <strong>Código SAP (Código Easy)</strong>, <strong>EAN</strong> o <strong>Descripción</strong>.
+        Cargando la planilla. En unos segundos podrás buscar por <strong>Código SAP (Código Easy)</strong>, <strong>EAN</strong> o <strong>Descripción</strong>.
       </div>
     </div>
   </section>
@@ -530,10 +469,6 @@
   <section class="panel">
     <div class="map-header">
       <strong style="font-size: 0.95rem;">📍 Ubicación en Tienda (Los Andes)</strong>
-      <div class="map-tabs">
-        <button class="tab-btn active" id="tabInteractive">Mapa Interactivo</button>
-        <button class="tab-btn" id="tabPdf">Ver PDF Original</button>
-      </div>
     </div>
 
     <div class="map-body">
@@ -663,13 +598,6 @@
         </p>
       </div>
 
-      <!-- Visor PDF opcional -->
-      <div id="pdfViewerContainer">
-        <p id="pdfPrompt" style="color: var(--muted); font-size: 0.9rem; margin: 20px 0;">
-          Para ver el plano arquitectónico original aquí, presiona <strong>"🗺️ Cargar Mapa PDF"</strong> arriba y selecciona tu archivo PDF.
-        </p>
-        <iframe id="pdfFrame" style="display: none;"></iframe>
-      </div>
     </div>
   </section>
 </div>
@@ -711,16 +639,6 @@
       const req = tx.objectStore(STORE_NAME).get("data");
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
-    });
-  }
-
-  async function clearCatalogDB() {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readwrite");
-      tx.objectStore(STORE_NAME).delete("data");
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
     });
   }
 
@@ -837,9 +755,6 @@
   }
 
   // --- Elementos DOM ---
-  const excelInput = document.getElementById("excelFileInput");
-  const pdfInput = document.getElementById("pdfFileInput");
-  const dropzone = document.getElementById("dropzone");
   const searchInput = document.getElementById("searchInput");
   const clearSearchBtn = document.getElementById("clearSearchBtn");
   const aisleFilter = document.getElementById("aisleFilter");
@@ -850,18 +765,16 @@
   const statusText = document.getElementById("statusText");
   const statsText = document.getElementById("statsText");
   const selectedBanner = document.getElementById("selectedBanner");
-  const clearDbBtn = document.getElementById("clearDbBtn");
 
   // --- Carga de datos en UI ---
   function initCatalog(items, sheetCount, fileName = "Base guardada") {
     allProducts = items;
     loadedSheetsCount = sheetCount;
 
-    dropzone.style.display = items.length ? "none" : "block";
     statusDot.className = items.length ? "dot ok" : "dot warn";
     statusText.textContent = items.length
       ? `Base activa: ${fileName}`
-      : "No se encontraron productos válidos en el Excel.";
+      : "No se encontraron productos en la planilla.";
     statsText.textContent = `${items.length.toLocaleString("es-CL")} productos · ${sheetCount} hojas`;
 
     // Poblar filtros
@@ -1010,42 +923,6 @@
       .replace(/"/g, "&quot;");
   }
 
-  // --- Manejo de archivo Excel ---
-  async function handleExcelFile(file) {
-    if (!file) return;
-    statusText.textContent = `Leyendo ${file.name}...`;
-    const buf = await file.arrayBuffer();
-    const wb = XLSX.read(buf, { type: "array" });
-    const parsed = parseWorkbook(wb);
-    await saveCatalogToDB({
-      items: parsed.items,
-      sheetCount: parsed.sheetCount,
-      fileName: file.name
-    });
-    initCatalog(parsed.items, parsed.sheetCount, file.name);
-  }
-
-  excelInput.addEventListener("change", (e) => handleExcelFile(e.target.files[0]));
-
-  ["dragenter", "dragover"].forEach((ev) => {
-    dropzone.addEventListener(ev, (e) => {
-      e.preventDefault();
-      dropzone.classList.add("dragover");
-    });
-  });
-
-  ["dragleave", "drop"].forEach((ev) => {
-    dropzone.addEventListener(ev, (e) => {
-      e.preventDefault();
-      dropzone.classList.remove("dragover");
-    });
-  });
-
-  dropzone.addEventListener("drop", (e) => {
-    const file = e.dataTransfer.files[0];
-    if (file) handleExcelFile(file);
-  });
-
   // --- Eventos de filtros y búsqueda ---
   searchInput.addEventListener("input", runSearch);
   aisleFilter.addEventListener("change", runSearch);
@@ -1063,50 +940,6 @@
       aisleFilter.value = aisleFilter.value === num ? "" : num;
       runSearch();
     });
-  });
-
-  // Tabs Mapa / PDF
-  const tabInteractive = document.getElementById("tabInteractive");
-  const tabPdf = document.getElementById("tabPdf");
-  const interactiveMapContainer = document.getElementById("interactiveMapContainer");
-  const pdfViewerContainer = document.getElementById("pdfViewerContainer");
-  const pdfFrame = document.getElementById("pdfFrame");
-  const pdfPrompt = document.getElementById("pdfPrompt");
-
-  tabInteractive.addEventListener("click", () => {
-    tabInteractive.classList.add("active");
-    tabPdf.classList.remove("active");
-    interactiveMapContainer.style.display = "block";
-    pdfViewerContainer.style.display = "none";
-  });
-
-  tabPdf.addEventListener("click", () => {
-    tabPdf.classList.add("active");
-    tabInteractive.classList.remove("active");
-    interactiveMapContainer.style.display = "none";
-    pdfViewerContainer.style.display = "block";
-  });
-
-  pdfInput.addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    pdfFrame.src = url;
-    pdfFrame.style.display = "block";
-    pdfPrompt.style.display = "none";
-    tabPdf.click();
-  });
-
-  clearDbBtn.addEventListener("click", async () => {
-    await clearCatalogDB();
-    allProducts = [];
-    dropzone.style.display = "block";
-    statusDot.className = "dot warn";
-    statusText.textContent = "Base de datos eliminada. Carga un archivo Excel.";
-    statsText.textContent = "0 productos · 0 hojas";
-    resultsList.innerHTML = `<div class="empty-state">Carga tu archivo Excel para comenzar.</div>`;
-    selectedBanner.style.display = "none";
-    highlightAisle("");
   });
 
   // --- Leer la planilla online ---
