@@ -40,7 +40,7 @@ const ZONAS = [
   {"num": "40", "lugar": "", "sector": "Herramientas manuales", "prod": ["Juego de herramientas", "Serruchos", "Micro herramientas", "Grapadoras", "Herramientas manuales", "Herramientas", "Prensas", "Escuadras", "Dados y llaves", "Espátulas"]},
   {"num": "41", "lugar": "", "sector": "Generadores e hidrolavadoras", "prod": ["Herramientas estacionarias", "Generadores", "Sierra de banca", "Herramientas", "Hidrolavadoras", "Sierra circular", "Aspiradoras"]},
   {"num": "42", "lugar": "", "sector": "Herramientas estacionarias y compresores", "prod": ["Herramientas estacionarias", "Compresores", "Tronzadoras", "Esmeril de banco", "Pistolas de pintar", "Electrodos", "Accesorios para herramientas", "Soldadoras"]},
-  {"num": "43", "lugar": "", "sector": "Herramientas portátiles y accesorios", "prod": ["Herramientas", "Accesorios para herramientas", "Discos de corte", "Corral de herramientas", "Herramientas eléctricas"]},
+  {"num": "43", "lugar": "", "sector": "Herramientas eléctricas, inalámbricas y accesorios", "prod": ["Herramientas", "Accesorios para herramientas", "Discos de corte", "Corral de herramientas", "Herramientas eléctricas"]},
   {"num": "44", "lugar": "", "sector": "Escaleras y cajas de herramientas", "prod": ["Escaleras", "Cajas", "Cajas de herramientas"]},
   {"num": "45", "lugar": "", "sector": "Teclas, tapas y enchufes", "prod": ["Filtros de agua", "Accesorios de instalación", "Teclas y tapas", "Enchufes volantes"]},
   {"num": "46", "lugar": "", "sector": "Cables, alargadores, tableros y conduit", "prod": ["Alargadores", "Tableros eléctricos", "Cables en rollo", "Canalización", "Conduit", "Pilas y linternas", "Seguridad infantil"]},
