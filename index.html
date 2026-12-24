@@ -356,13 +356,21 @@
       pointer-events: none; text-anchor: middle; dominant-baseline: central;
     }
     .zone-box { fill: #f1f5f9; stroke: #94a3b8; stroke-width: 1.5; }
-    .aisle-match { fill: #fff3a3 !important; stroke: #b45309; stroke-width: 3; }
+    .aisle-match { fill: #ffd600 !important; stroke: #b45309; stroke-width: 5; }
+    .match-pin { fill: #ffd600; stroke: #b45309; stroke-width: 5; pointer-events: none; }
+    .aisle-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .aisle-chip {
+      background: #ffd600; border: 1px solid #b45309; border-radius: 6px; padding: 6px 10px;
+      font: inherit; font-weight: 700; color: #1b1b1b; cursor: pointer;
+    }
+    .aisle-chip span { font-weight: 400; }
+    .aisle-chip.on { background: #d91e2a; border-color: #8f0f18; color: #fff; }
     @keyframes pulseAisle {
-      0%, 100% { fill: #ffeb3b; stroke: #d91e2a; stroke-width: 5; }
-      50% { fill: #ff9800; stroke: #b71c1c; stroke-width: 8; }
+      0%, 100% { fill: #d91e2a; stroke: #8f0f18; stroke-width: 5; }
+      50% { fill: #f0505a; stroke: #8f0f18; stroke-width: 8; }
     }
     .aisle-active { animation: pulseAisle 1.1s infinite ease-in-out !important; }
-    .aisle-label-active { fill: #9b0000 !important; }
+    .aisle-label-active { fill: #fff !important; }
     .zone-pin { fill: #d91e2a; stroke: #fff; stroke-width: 5; pointer-events: none; }
 
     .group-title {
@@ -466,7 +474,7 @@
       <div id="interactiveMapContainer">
         <svg id="storeSvg" viewBox="0 0 1160 1200" xmlns="http://www.w3.org/2000/svg"></svg>
         <p style="font-size: 0.78rem; color: var(--muted); margin: 8px 0 0;">
-          Mapa de referencia, no está a escala. Toca un pasillo para ver qué hay ahí, o elige un resultado para marcarlo. En amarillo claro, los otros pasillos con coincidencias.
+          Mapa de referencia, no está a escala. Toca un pasillo para ver qué hay ahí, o elige un resultado para marcarlo. En amarillo, todos los pasillos con coincidencias; en rojo, el que elegiste.
         </p>
       </div>
 
@@ -850,29 +858,33 @@
     const tokens = prepareQuery(text);
     const isCode = /^\d{4,}$/.test(text.replace(/\s/g, ""));
 
-    let zones = [];
+    let zones = [], allZones = [];
     if (!isCode && !fSheet && (tokens.length || fAisle)) {
-      zones = ZONAS.map((z) => ({ z, s: tokens.length ? scoreText(tokens, z.wMain, z.wAll, "", partial) : 1 }))
-        .filter((r) => r.s > 0 && (!fAisle || r.z.num === fAisle));
-      const direct = zones.some((r) => r.s >= 4);
-      if (partial) zones = zones.filter((r) => r.s >= 14);
-      else if (direct) zones = zones.filter((r) => r.s >= 2.5);
-      zones.sort((a, b) => b.s - a.s);
-      zones = zones.map((r) => r.z);
+      const scored = ZONAS.map((z) => ({ z, s: tokens.length ? scoreText(tokens, z.wMain, z.wAll, "", partial) : 1 }))
+        .filter((r) => r.s > 0);
+      const best = (list) => {
+        const min = partial ? 14 : list.some((r) => r.s >= 4) ? 2.5 : 0;
+        return list.filter((r) => r.s >= min).sort((a, b) => b.s - a.s).map((r) => r.z);
+      };
+      allZones = best(scored);
+      zones = fAisle ? best(scored.filter((r) => r.z.num === fAisle)) : allZones;
     }
 
     // Productos: se une el mismo código repetido en el mismo pasillo y posición
     let matches = [];
     const seen = new Set();
+    const perAisle = {}; // coincidencias por pasillo en toda la tienda, aunque haya un pasillo elegido
     for (const p of allProducts) {
-      if (fAisle && p.pasilloNum !== fAisle && p.pasilloAltNum !== fAisle) continue;
+      const inAisle = !fAisle || p.pasilloNum === fAisle || p.pasilloAltNum === fAisle;
+      if (!inAisle && !tokens.length) continue;
       if (fSheet && p.sheet !== fSheet) continue;
       const s = tokens.length ? scoreText(tokens, p.wDesc, p.wAll, p.searchBlob, partial) : 1;
       if (!s || (partial && s < 14)) continue;
       const key = p.sap ? `${p.sap}|${p.pasilloLabel}|${p.pos}` : "";
       if (key && seen.has(key)) continue;
       seen.add(key);
-      matches.push({ p, s });
+      if (tokens.length && p.pasilloNum) perAisle[p.pasilloNum] = (perAisle[p.pasilloNum] || 0) + 1;
+      if (inAisle) matches.push({ p, s });
     }
     if (tokens.length) matches.sort((a, b) => b.s - a.s);
     matches = matches.map((r) => r.p);
@@ -958,17 +970,35 @@
       resultsList.appendChild(more);
     }
 
-    // Marca el primer resultado y deja en amarillo claro los demás pasillos con coincidencias
+    // En el mapa se marcan a la vez todos los lugares con coincidencias
     if (!tokens.length && !fAisle && !fSheet) return clearSelection();
+    const found = new Set([...Object.keys(perAisle), ...(tokens.length ? allZones.map((z) => z.num).filter(Boolean) : [])]);
+    const spots = tokens.length ? allZones.filter((z) => !z.num && PUNTOS[z.lugar]) : [];
+    document.querySelectorAll(".aisle-rect").forEach((el) => el.classList.remove("aisle-match"));
+    found.forEach((n) => document.getElementById(`aisle-${n}`)?.classList.add("aisle-match"));
+    document.getElementById("matchPins").innerHTML = spots
+      .map((z) => `<circle class="match-pin" r="15" cx="${PUNTOS[z.lugar][0]}" cy="${PUNTOS[z.lugar][1]}" />`).join("");
+
+    if (found.size + spots.length > 1) {
+      highlightAisle(fAisle, fAisle ? null : {});
+      const list = [...found].sort((x, y) => (perAisle[y] || 0) - (perAisle[x] || 0) || x - y);
+      showBanner(`📍 <strong>${escapeHtml(text)}</strong> está en ${found.size + spots.length} lugares, todos marcados en el mapa:` +
+        `<div class="aisle-chips">` + list.map((n) =>
+          `<button class="aisle-chip${n === fAisle ? " on" : ""}" data-n="${n}">Pasillo ${n}${perAisle[n] ? ` <span>(${perAisle[n].toLocaleString("es-CL")})</span>` : ""}</button>`).join("") +
+        `</div>` + (spots.length ? `<div style="margin-top:6px">También en: ${escapeHtml(spots.map((z) => z.lugar).join(" · "))}</div>` : ""));
+      selectedBanner.querySelectorAll(".aisle-chip").forEach((c) => c.addEventListener("click", () => pickAisle(c.dataset.n)));
+      return;
+    }
     if (total) showProductOnMap(matches[0]); else showZoneOnMap(zones[0]);
     const first = resultsList.querySelector(total ? ".result-card:not(.zone)" : ".result-card");
     if (first) first.classList.add("active");
-    document.querySelectorAll(".aisle-rect").forEach((el) => el.classList.remove("aisle-match"));
-    if (tokens.length) {
-      new Set([...matches.map((p) => p.pasilloNum), ...zones.map((z) => z.num)]).forEach((n) => {
-        if (n) document.getElementById(`aisle-${n}`)?.classList.add("aisle-match");
-      });
-    }
+  }
+
+  // Elegir un pasillo (o soltarlo). Si la búsqueda tiene coincidencias ahí, se conserva
+  function pickAisle(num) {
+    if (!document.getElementById(`aisle-${num}`)?.classList.contains("aisle-match")) searchInput.value = "";
+    aisleFilter.value = aisleFilter.value === num ? "" : num;
+    runSearch();
   }
 
   function showBanner(html) {
@@ -1039,6 +1069,7 @@
         `<text id="label-${n}" class="aisle-label${w < 60 ? " v" : ""}" x="${X + w / 2}" y="${Y + ht / 2 + 1}">${n}</text></g>`;
     }));
     TEXTOS.forEach(([t, x, y]) => (h += `<text x="${x}" y="${y}" class="sector-label">${t}</text>`));
+    h += `<g id="matchPins"></g>`;
     h += `<circle id="zonePin" class="zone-pin" r="20" cx="0" cy="0" style="display:none" />`;
     document.getElementById("storeSvg").innerHTML = h;
   })();
@@ -1051,7 +1082,10 @@
     pin.style.display = pt ? "" : "none";
     if (pt) { pin.setAttribute("cx", pt[0]); pin.setAttribute("cy", pt[1]); }
     if (!aisleNum) {
-      if (!zone) document.querySelectorAll(".aisle-match").forEach((el) => el.classList.remove("aisle-match"));
+      if (!zone) {
+        document.querySelectorAll(".aisle-match").forEach((el) => el.classList.remove("aisle-match"));
+        document.getElementById("matchPins").innerHTML = "";
+      }
       return;
     }
     document.getElementById(`aisle-${aisleNum}`)?.classList.add("aisle-active");
@@ -1080,9 +1114,7 @@
   document.querySelectorAll("[data-aisle]").forEach((g) => {
     g.addEventListener("click", () => {
       const num = g.dataset.aisle;
-      searchInput.value = "";
-      aisleFilter.value = aisleFilter.value === num ? "" : num;
-      runSearch();
+      pickAisle(num);
     });
   });
 
