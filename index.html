@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Buscador de Productos & Pasillos - Easy Los Andes</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="zonas.js?v=1"></script>
   <style>
     :root {
       --primary: #d91e2a;
@@ -343,55 +344,42 @@
       background: #fdfdfd;
     }
 
-    .aisle-rect {
-      fill: #f0f4f8;
-      stroke: #475569;
-      stroke-width: 1.4;
-      cursor: pointer;
-      transition: fill 0.2s;
-    }
-
-    .aisle-rect:hover {
-      fill: #dbeafe;
-    }
-
+    .aisle-rect { stroke: #475569; stroke-width: 1.5; cursor: pointer; }
+    .aisle-rect:hover { stroke: #d91e2a; stroke-width: 4; }
     .aisle-label {
-      font-size: 11px;
-      font-weight: 700;
-      fill: #1e293b;
-      pointer-events: none;
-      text-anchor: middle;
-      dominant-baseline: central;
+      font-size: 32px; font-weight: 800; fill: #1e293b;
+      pointer-events: none; text-anchor: middle; dominant-baseline: central;
     }
-
-    .zone-box {
-      fill: #f8fafc;
-      stroke: #94a3b8;
-      stroke-width: 1;
+    .aisle-label.v { font-size: 27px; letter-spacing: -1px; }
+    .sector-label {
+      font-size: 21px; font-weight: 700; fill: #475569;
+      pointer-events: none; text-anchor: middle; dominant-baseline: central;
     }
-
-    .zone-label {
-      font-size: 9.5px;
-      fill: #475569;
-      font-weight: 600;
-      text-anchor: middle;
-      dominant-baseline: central;
-      pointer-events: none;
-    }
-
+    .zone-box { fill: #f1f5f9; stroke: #94a3b8; stroke-width: 1.5; }
+    .aisle-match { fill: #fff3a3 !important; stroke: #b45309; stroke-width: 3; }
     @keyframes pulseAisle {
-      0% { fill: #ffeb3b; stroke: #d91e2a; stroke-width: 3.5; }
-      50% { fill: #ff9800; stroke: #b71c1c; stroke-width: 4.5; }
-      100% { fill: #ffeb3b; stroke: #d91e2a; stroke-width: 3.5; }
+      0%, 100% { fill: #ffeb3b; stroke: #d91e2a; stroke-width: 5; }
+      50% { fill: #ff9800; stroke: #b71c1c; stroke-width: 8; }
     }
+    .aisle-active { animation: pulseAisle 1.1s infinite ease-in-out !important; }
+    .aisle-label-active { fill: #9b0000 !important; }
+    .zone-pin { fill: #d91e2a; stroke: #fff; stroke-width: 5; pointer-events: none; }
 
-    .aisle-active {
-      animation: pulseAisle 1.1s infinite ease-in-out !important;
+    .group-title {
+      margin: 12px 2px 8px; font-size: 0.8rem; font-weight: 700;
+      color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px;
     }
-
-    .aisle-label-active {
-      fill: #9b0000 !important;
-      font-size: 12.5px !important;
+    .result-card.zone { border-left-color: var(--accent-blue); }
+    .zone-prods { margin-top: 6px; font-size: 0.85rem; color: #424c57; line-height: 1.4; }
+    .zone-prods mark, .result-desc mark { background: #fff3a3; color: inherit; border-radius: 3px; padding: 0 1px; }
+    .link-btn {
+      border: none; background: none; padding: 0; font: inherit; font-weight: 700;
+      color: var(--accent-blue); text-decoration: underline; cursor: pointer;
+    }
+    .back-btn { display: none; margin-top: 8px; }
+    @media (max-width: 1024px) {
+      .back-btn { display: inline-flex; }
+      .results-list { max-height: 60vh; }
     }
 
     .empty-state {
@@ -410,7 +398,7 @@
     <div class="brand-badge">EASY</div>
     <div>
       <h1>Buscador de Productos & Pasillos</h1>
-      <small>Easy Los Andes — Código SAP, EAN o Descripción</small>
+      <small>Easy Los Andes — toda la tienda</small>
     </div>
   </div>
   <div class="header-actions">
@@ -435,7 +423,7 @@
           <input
             type="text"
             id="searchInput"
-            placeholder="Ingresa Código SAP (Easy), EAN o Descripción (ej: 186657, cerradura odis)..."
+            placeholder="Producto, código SAP o EAN (ej: zapatos, cortina, 186657)"
             autocomplete="off"
           />
           <button class="clear-btn" id="clearSearchBtn" title="Limpiar búsqueda">✕</button>
@@ -466,7 +454,7 @@
   </section>
 
   <!-- PANEL DERECHO: MAPA DE PASILLOS -->
-  <section class="panel">
+  <section class="panel" id="mapPanel">
     <div class="map-header">
       <strong style="font-size: 0.95rem;">📍 Ubicación en Tienda (Los Andes)</strong>
     </div>
@@ -474,127 +462,11 @@
     <div class="map-body">
       <div class="selected-aisle-banner" id="selectedBanner"></div>
 
-      <!-- Mapa Vectorial Interactivo basado en plano A&R-E900-1 -->
+      <!-- Mapa simplificado: el orden de los pasillos sale del plano de la tienda (no está a escala) -->
       <div id="interactiveMapContainer">
-        <svg id="storeSvg" viewBox="0 0 820 560" xmlns="http://www.w3.org/2000/svg">
-          <!-- Fondo tienda -->
-          <rect x="8" y="8" width="804" height="544" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" />
-
-          <!-- Patio de camiones (Derecha, igual al PDF) -->
-          <rect x="695" y="18" width="108" height="310" class="zone-box" fill="#f1f5f9" />
-          <text x="749" y="160" class="zone-label" transform="rotate(-90 749 160)">PATIO CAMIONES (450,80 m²)</text>
-
-          <rect x="695" y="335" width="108" height="60" class="zone-box" fill="#e2e8f0" />
-          <text x="749" y="365" class="zone-label">SALA BOMBAS</text>
-
-          <rect x="695" y="402" width="108" height="138" class="zone-box" fill="#f1f5f9" />
-          <text x="749" y="471" class="zone-label" transform="rotate(-90 749 471)">PATIO CAMIONES (128 m²)</text>
-
-          <!-- Áreas izquierda de la tienda -->
-          <rect x="18" y="18" width="180" height="125" class="zone-box" />
-          <text x="108" y="80" class="zone-label">MUEBLES / ORGANIZACIÓN / JARDÍN</text>
-
-          <rect x="18" y="152" width="180" height="125" class="zone-box" />
-          <text x="108" y="214" class="zone-label">CERÁMICAS / PISOS / PINTURAS</text>
-
-          <rect x="18" y="286" width="180" height="130" class="zone-box" />
-          <text x="108" y="351" class="zone-label">PUERTAS / VENTANAS / MOLDURAS</text>
-
-          <rect x="208" y="18" width="135" height="260" class="zone-box" />
-          <text x="275" y="148" class="zone-label">BAÑO / COCINA / ILUMINACIÓN</text>
-
-          <rect x="208" y="286" width="135" height="130" class="zone-box" />
-          <text x="275" y="351" class="zone-label">MUEBLES / TEMPORADA</text>
-
-          <!-- Zona inferior: Cajas & Acceso -->
-          <rect x="18" y="445" width="380" height="95" class="zone-box" fill="#eef2ff" />
-          <text x="208" y="492" class="zone-label">LÍNEA DE CAJAS / CONTROL CAJAS / ACCESO PRINCIPAL</text>
-
-          <rect x="408" y="445" width="150" height="95" class="zone-box" fill="#fef2f2" />
-          <text x="483" y="492" class="zone-label">BAÑOS / ADM. / BODEGA</text>
-
-          <!-- BLOQUE PASILLOS VERTICALES 65, 66, 67 (Arriba Centro-Derecha) -->
-          <g data-aisle="65">
-            <rect id="aisle-65" x="360" y="26" width="44" height="190" rx="4" class="aisle-rect" />
-            <text id="label-65" x="382" y="121" class="aisle-label" transform="rotate(-90 382 121)">PASILLO 65 (Plomería)</text>
-          </g>
-          <g data-aisle="66">
-            <rect id="aisle-66" x="412" y="26" width="44" height="190" rx="4" class="aisle-rect" />
-            <text id="label-66" x="434" y="121" class="aisle-label" transform="rotate(-90 434 121)">PASILLO 66 (Bombas/Filtros)</text>
-          </g>
-          <g data-aisle="67">
-            <rect id="aisle-67" x="464" y="26" width="44" height="190" rx="4" class="aisle-rect" />
-            <text id="label-67" x="486" y="121" class="aisle-label" transform="rotate(-90 486 121)">PASILLO 67 (Gas/Llaves)</text>
-          </g>
-
-          <!-- BLOQUE PASILLOS VERTICALES 47, 46, 45 (Abajo Centro-Derecha) -->
-          <g data-aisle="47">
-            <rect id="aisle-47" x="360" y="234" width="44" height="195" rx="4" class="aisle-rect" />
-            <text id="label-47" x="382" y="331" class="aisle-label" transform="rotate(-90 382 331)">PASILLO 47 (Com./Seg.)</text>
-          </g>
-          <g data-aisle="46">
-            <rect id="aisle-46" x="412" y="234" width="44" height="195" rx="4" class="aisle-rect" />
-            <text id="label-46" x="434" y="331" class="aisle-label" transform="rotate(-90 434 331)">PASILLO 46 (Electricidad)</text>
-          </g>
-          <g data-aisle="45">
-            <rect id="aisle-45" x="464" y="234" width="44" height="195" rx="4" class="aisle-rect" />
-            <text id="label-45" x="486" y="331" class="aisle-label" transform="rotate(-90 486 331)">PASILLO 45 (Teclas/Cintas)</text>
-          </g>
-
-          <!-- PASILLO 44 (Corredor vertical separador) -->
-          <g data-aisle="44">
-            <rect id="aisle-44" x="516" y="26" width="28" height="403" rx="4" class="aisle-rect" />
-            <text id="label-44" x="530" y="227" class="aisle-label" transform="rotate(-90 530 227)">PASILLO 44</text>
-          </g>
-
-          <!-- BLOQUE PASILLOS HORIZONTALES 34 AL 43 (Columna derecha) -->
-          <g data-aisle="34">
-            <rect id="aisle-34" x="554" y="26" width="130" height="33" rx="4" class="aisle-rect" />
-            <text id="label-34" x="619" y="42" class="aisle-label">PASILLO 34 (Cerraduras)</text>
-          </g>
-          <g data-aisle="35">
-            <rect id="aisle-35" x="554" y="64" width="130" height="33" rx="4" class="aisle-rect" />
-            <text id="label-35" x="619" y="80" class="aisle-label">PASILLO 35 (Bisagras)</text>
-          </g>
-          <g data-aisle="36">
-            <rect id="aisle-36" x="554" y="102" width="130" height="33" rx="4" class="aisle-rect" />
-            <text id="label-36" x="619" y="118" class="aisle-label">PASILLO 36 (Clavos/Cintas)</text>
-          </g>
-          <g data-aisle="37">
-            <rect id="aisle-37" x="554" y="140" width="130" height="33" rx="4" class="aisle-rect" />
-            <text id="label-37" x="619" y="156" class="aisle-label">PASILLO 37 (Tornillos/Cajas)</text>
-          </g>
-          <g data-aisle="38">
-            <rect id="aisle-38" x="554" y="178" width="130" height="33" rx="4" class="aisle-rect" />
-            <text id="label-38" x="619" y="194" class="aisle-label">PASILLO 38 (Automotor)</text>
-          </g>
-          <g data-aisle="39">
-            <rect id="aisle-39" x="554" y="216" width="130" height="33" rx="4" class="aisle-rect" />
-            <text id="label-39" x="619" y="232" class="aisle-label">PASILLO 39 (Seguridad/Ropa)</text>
-          </g>
-          <g data-aisle="40">
-            <rect id="aisle-40" x="554" y="254" width="130" height="33" rx="4" class="aisle-rect" />
-            <text id="label-40" x="619" y="270" class="aisle-label">PASILLO 40 (Herr. Manuales)</text>
-          </g>
-          <g data-aisle="41">
-            <rect id="aisle-41" x="554" y="292" width="130" height="33" rx="4" class="aisle-rect" />
-            <text id="label-41" x="619" y="308" class="aisle-label">PASILLO 41 (Generadores)</text>
-          </g>
-          <g data-aisle="42">
-            <rect id="aisle-42" x="554" y="330" width="130" height="33" rx="4" class="aisle-rect" />
-            <text id="label-42" x="619" y="346" class="aisle-label">PASILLO 42 (Estacionarias)</text>
-          </g>
-          <g data-aisle="43">
-            <rect id="aisle-43" x="554" y="368" width="130" height="33" rx="4" class="aisle-rect" />
-            <text id="label-43" x="619" y="384" class="aisle-label">PASILLO 43 (Portátiles/Acc.)</text>
-          </g>
-
-          <!-- Bahía de Herramientas -->
-          <rect x="554" y="408" width="130" height="32" rx="4" class="zone-box" fill="#fee2e2" />
-          <text x="619" y="424" class="zone-label">BAHÍA HERRAMIENTAS</text>
-        </svg>
+        <svg id="storeSvg" viewBox="0 0 1160 1200" xmlns="http://www.w3.org/2000/svg"></svg>
         <p style="font-size: 0.78rem; color: var(--muted); margin: 8px 0 0;">
-          Tip: Haz clic en cualquier pasillo del mapa para filtrar sus productos, o selecciona un resultado de la izquierda para iluminarlo aquí.
+          Mapa de referencia, no está a escala. Toca un pasillo para ver qué hay ahí, o elige un resultado para marcarlo. En amarillo claro, los otros pasillos con coincidencias.
         </p>
       </div>
 
@@ -651,6 +523,111 @@
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
       .trim();
+  }
+
+  function words(str) {
+    return norm(str).replace(/[^a-z0-9]+/g, " ").trim();
+  }
+
+  // --- Palabras parecidas: lo que escribe la persona -> cómo aparece en la planilla o en las zonas ---
+  const SINONIMOS = {
+    zapato: "calzado calz botin zapatilla bota", calzado: "zapato calz botin zapatilla bota", botin: "calzado zapato bota",
+    bota: "botin calzado", zapatilla: "calzado zapato", bototo: "botin bota calzado zapato",
+    ampolleta: "foco bombilla", foco: "ampolleta reflector", bombilla: "ampolleta foco",
+    enchufe: "ench tomacorriente toma", tomacorriente: "toma enchufe ench",
+    interruptor: "tecla conmutador", tecla: "interruptor conmutador placa",
+    extension: "alargador", alargador: "extension", zapatillaelectrica: "alargador",
+    chapa: "cerradura cerr cerrad", cerradura: "cerr cerrad", pestillo: "cerrojo picaporte cerr", cerrojo: "cerroj picaporte",
+    huincha: "cinta flexometro", arandela: "golilla", golilla: "arandela",
+    grifo: "llave griferia monomando", griferia: "grifo llave", canilla: "llave griferia",
+    desarmador: "destornillador", desatornillador: "destornillador", atornillador: "destornillador",
+    galletera: "esmeril", amoladora: "esmeril", serrucho: "sierra",
+    pegamento: "adhesivo", adhesivo: "pegamento", cola: "adhesivo", silicona: "sellador", sellante: "sellador silicona",
+    mascarilla: "respirador mascara", mascara: "respirador", lente: "antiparra", antiparra: "lente", gafa: "lente antiparra",
+    overol: "buzo", buzo: "overol", orejera: "fono protector auditivo", audifono: "fono",
+    lampara: "luminaria plafon aplique", luz: "luminaria foco lampara", bateria: "bat", pila: "bateria",
+    destapador: "sopapo sopapa desatascador", sopapo: "sopapa destapador",
+    inodoro: "wc sanitario", excusado: "wc inodoro", water: "wc inodoro", ducha: "shower", lavamano: "vanitorio bacha",
+    refrigerador: "refrigerador", nevera: "refrigerador", licuadora: "juguera", tetera: "hervidor",
+    piso: "ceramica laminado vinilico", porcelanato: "ceramica", flotante: "laminado",
+    persiana: "roller cortina", cortina: "roller", repisa: "estanteria", estante: "estanteria repisa", ropero: "closet",
+    pintura: "esmalte latex", basurero: "papelero", perro: "mascota", gato: "mascota gata", asado: "parrilla", bbq: "parrilla",
+    reposera: "terraza", aceite: "lubricante", tarugo: "anclaje", ancla: "anclaje tarugo", caneria: "tubo", tuberia: "tubo caneria",
+    manguera: "flexible", generador: "generador", karcher: "hidrolavadora", cableado: "cable", cable: "cordon", cordon: "cable"
+  };
+
+  // "taladros" -> taladro, "botines" -> botin
+  function stem(t) {
+    if (/\d/.test(t) || t.length < 5) return t;
+    if (/[nrldj]es$/.test(t)) return t.slice(0, -2);
+    return t.endsWith("s") ? t.slice(0, -1) : t;
+  }
+
+  function prepareQuery(q) {
+    const skip = new Set(["de", "del", "la", "el", "los", "las", "para", "con", "y", "un", "una", "en"]);
+    let raw = words(q).split(" ").filter(Boolean);
+    const useful = raw.filter((t) => !skip.has(t));
+    if (useful.length) raw = useful;
+    return raw.map((t) => {
+      const st = stem(t);
+      const key = SINONIMOS[st] ? st : SINONIMOS[st + "e"] ? st + "e" : "";
+      return { raw: t, st, syn: key ? SINONIMOS[key].split(" ") : [] };
+    });
+  }
+
+  // 0 = no coincide; mientras más alto, más directo
+  function scoreText(tokens, main, all, codes, partial) {
+    let total = 0, found = 0;
+    for (const t of tokens) {
+      let s = 0;
+      if (main.startsWith(" " + t.st)) s = 5;
+      else if (t.syn.some((x) => main.startsWith(" " + x))) s = 4.2;
+      else if (main.includes(" " + t.st)) s = 4;
+      else if (t.syn.some((x) => main.includes(" " + x))) s = 2.5;
+      else if (all.includes(" " + t.st)) s = 2;
+      else if (t.raw.length > 2 && (codes.includes(t.raw) || main.includes(t.st))) s = 1.5;
+      if (!s && !partial) return 0;
+      if (s) found++;
+      total += s;
+    }
+    return partial ? found * 10 + total : total / tokens.length;
+  }
+
+  function editDistance1(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    const x = a.slice(i), y = b.slice(i);
+    return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) ||
+      (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+  }
+
+  let vocab = null;
+  function suggest(tokens) {
+    if (!vocab) {
+      vocab = new Map();
+      const add = (txt) => words(txt).split(" ").forEach((w) => w.length > 3 && !/\d/.test(w) && vocab.set(w, (vocab.get(w) || 0) + 1));
+      allProducts.forEach((p) => add(p.desc));
+      ZONAS.forEach((z) => add(z.prod.join(" ")));
+      Object.keys(SINONIMOS).forEach(add);
+    }
+    let changed = false;
+    const out = tokens.map((t) => {
+      if (t.raw.length < 4 || vocab.has(t.raw) || vocab.has(t.st)) return t.raw;
+      let best = "", n = 0;
+      vocab.forEach((c, w) => { if (c > n && (editDistance1(t.raw, w) || editDistance1(t.st, w))) { best = w; n = c; } });
+      if (best) changed = true;
+      return best || t.raw;
+    });
+    return changed ? out.join(" ") : "";
+  }
+
+  function mark(text, tokens) {
+    const keys = tokens.flatMap((t) => [t.st, ...t.syn]);
+    return String(text || "").split(/([\s\/.,;()-]+)/).map((w) => {
+      const n = norm(w);
+      return n.length > 1 && keys.some((k) => k.length > 1 && n.startsWith(k)) ? `<mark>${escapeHtml(w)}</mark>` : escapeHtml(w);
+    }).join("");
   }
 
   function extractAisleNumber(text) {
@@ -753,7 +730,7 @@
           sap,
           desc,
           marca,
-          searchBlob: norm(`${sap} ${ean} ${desc} ${marca} ${sheetName} ${planograma}`)
+          searchBlob: ""
         });
       }
     });
@@ -776,6 +753,11 @@
   // --- Carga de datos en UI ---
   function initCatalog(items, sheetCount, fileName = "Base guardada") {
     allProducts = items;
+    items.forEach((p) => {
+      p.searchBlob = norm(`${p.sap} ${p.ean} ${p.desc} ${p.marca} ${p.sheet} ${p.planograma}`);
+      p.wDesc = " " + words(`${p.desc} ${p.marca}`);
+      p.wAll = p.wDesc + " " + words(`${p.sheet} ${p.planograma}`);
+    });
     loadedSheetsCount = sheetCount;
 
     statusDot.className = items.length ? "dot ok" : "dot warn";
@@ -785,7 +767,7 @@
     statsText.textContent = `${items.length.toLocaleString("es-CL")} productos · ${sheetCount} hojas`;
 
     // Poblar filtros
-    const aisles = [...new Set(items.map((i) => i.pasilloNum).filter(Boolean))].sort(
+    const aisles = [...new Set([...items.map((i) => i.pasilloNum), ...ZONAS.map((z) => z.num)].filter(Boolean))].sort(
       (a, b) => Number(a) - Number(b)
     );
     aisleFilter.innerHTML = `<option value="">Todos los pasillos (${aisles.length})</option>`;
@@ -809,55 +791,150 @@
   }
 
   // --- Búsqueda y renderizado ---
-  function runSearch() {
-    if (!allProducts.length) {
-      resultCount.textContent = "0 resultados";
-      return;
-    }
+  const zoneName = (z) => (z.num ? `PASILLO ${z.num}` : z.lugar);
+  ZONAS.forEach((z) => {
+    z.wMain = " " + z.prod.map(words).join(" ");
+    z.wAll = z.wMain + " " + words(`${z.sector} ${z.lugar}`);
+  });
 
-    const q = norm(searchInput.value);
-    clearSearchBtn.style.display = q ? "block" : "none";
+  function clearSelection() {
+    selectedBanner.style.display = "none";
+    highlightAisle("");
+  }
+
+  function sectionTitle(text) {
+    const h = document.createElement("div");
+    h.className = "group-title";
+    h.textContent = text;
+    resultsList.appendChild(h);
+  }
+
+  function addCard(html, extraClass, onSelect) {
+    const card = document.createElement("div");
+    card.className = "result-card" + extraClass;
+    card.innerHTML = html;
+    card.addEventListener("click", (e) => {
+      if (e.target.classList.contains("copy-mini")) {
+        navigator.clipboard?.writeText(e.target.dataset.copy);
+        e.target.textContent = "✓";
+        setTimeout(() => (e.target.textContent = "Copiar"), 1200);
+        return;
+      }
+      onSelect();
+      document.querySelectorAll(".result-card").forEach((c) => c.classList.remove("active"));
+      card.classList.add("active");
+      if (window.matchMedia("(max-width: 1024px)").matches) {
+        document.getElementById("mapPanel").scrollIntoView({ behavior: "smooth" });
+      }
+    });
+    resultsList.appendChild(card);
+    return card;
+  }
+
+  function runSearch(partial) {
+    partial = partial === true;
+    const text = searchInput.value.trim();
+    clearSearchBtn.style.display = text ? "block" : "none";
     const fAisle = aisleFilter.value;
     const fSheet = sheetFilter.value;
-    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
 
-    const matches = [];
-    for (let i = 0; i < allProducts.length; i++) {
-      const p = allProducts[i];
-      if (fAisle && p.pasilloNum !== fAisle && p.pasilloAltNum !== fAisle) continue;
-      if (fSheet && p.sheet !== fSheet) continue;
-
-      if (tokens.length) {
-        let ok = true;
-        for (let t = 0; t < tokens.length; t++) {
-          if (!p.searchBlob.includes(tokens[t])) {
-            ok = false;
-            break;
-          }
-        }
-        if (!ok) continue;
-      }
-      matches.push(p);
+    // "pasillo 39" escrito a mano equivale a usar el filtro
+    const m = norm(text).match(/^pas(?:illo)?\s*(\d{1,2})$/);
+    if (m && [...aisleFilter.options].some((o) => o.value === m[1])) {
+      searchInput.value = "";
+      aisleFilter.value = m[1];
+      return runSearch();
     }
 
-    resultCount.textContent = `${matches.length.toLocaleString("es-CL")} resultado${matches.length === 1 ? "" : "s"}`;
+    const tokens = prepareQuery(text);
+    const isCode = /^\d{4,}$/.test(text.replace(/\s/g, ""));
 
-    if (!matches.length) {
-      resultsList.innerHTML = `<div class="empty-state">No se encontraron productos para tu búsqueda.</div>`;
-      highlightAisle(fAisle || "");
+    let zones = [];
+    if (!isCode && !fSheet && (tokens.length || fAisle)) {
+      zones = ZONAS.map((z) => ({ z, s: tokens.length ? scoreText(tokens, z.wMain, z.wAll, "", partial) : 1 }))
+        .filter((r) => r.s > 0 && (!fAisle || r.z.num === fAisle));
+      const direct = zones.some((r) => r.s >= 4);
+      if (partial) zones = zones.filter((r) => r.s >= 14);
+      else if (direct) zones = zones.filter((r) => r.s >= 2.5);
+      zones.sort((a, b) => b.s - a.s);
+      zones = zones.map((r) => r.z);
+    }
+
+    // Productos: se une el mismo código repetido en el mismo pasillo y posición
+    let matches = [];
+    const seen = new Set();
+    for (const p of allProducts) {
+      if (fAisle && p.pasilloNum !== fAisle && p.pasilloAltNum !== fAisle) continue;
+      if (fSheet && p.sheet !== fSheet) continue;
+      const s = tokens.length ? scoreText(tokens, p.wDesc, p.wAll, p.searchBlob, partial) : 1;
+      if (!s || (partial && s < 14)) continue;
+      const key = p.sap ? `${p.sap}|${p.pasilloLabel}|${p.pos}` : "";
+      if (key && seen.has(key)) continue;
+      seen.add(key);
+      matches.push({ p, s });
+    }
+    if (tokens.length) matches.sort((a, b) => b.s - a.s);
+    matches = matches.map((r) => r.p);
+
+    const total = matches.length;
+    resultCount.textContent = `${total.toLocaleString("es-CL")} producto${total === 1 ? "" : "s"}` +
+      (zones.length ? ` · ${zones.length} zona${zones.length === 1 ? "" : "s"}` : "");
+    resultsList.innerHTML = "";
+    resultsList.scrollTop = 0;
+
+    if (!total && !zones.length) {
+      clearSelection();
+      if (!allProducts.length && !tokens.length) {
+        resultsList.innerHTML = `<div class="empty-state">Cargando la planilla...</div>`;
+        return;
+      }
+      const alt = tokens.length ? suggest(tokens) : "";
+      if (tokens.length > 1 && !alt && !partial) return runSearch(true);
+      const box = document.createElement("div");
+      box.className = "empty-state";
+      box.innerHTML = `No encontramos <strong>${escapeHtml(text || "productos con ese filtro")}</strong>.` +
+        (alt ? `<br />¿Quisiste decir <button class="link-btn">${escapeHtml(alt)}</button>?` : "<br />Prueba con una palabra más general.");
+      box.querySelector(".link-btn")?.addEventListener("click", () => { searchInput.value = alt; runSearch(); });
+      resultsList.appendChild(box);
       return;
+    }
+
+    if (partial) sectionTitle("No hay algo con todas esas palabras. Lo más parecido:");
+    if (zones.length) {
+      sectionTitle("Dónde está en la tienda");
+      const renderZone = (z) => {
+        const hit = (t) => tokens.some((k) => [k.st, ...k.syn].some((x) => (" " + words(t)).includes(" " + x)));
+        const prods = tokens.length ? [...z.prod.filter(hit), ...z.prod.filter((t) => !hit(t))] : z.prod;
+        const show = prods.slice(0, 7).map((t) => mark(t, tokens)).join(" · ") + (prods.length > 7 ? " · …" : "");
+        return addCard(`
+          <div class="result-top">
+            <div class="result-desc">${escapeHtml(z.sector)}</div>
+            <div class="aisle-badge">${escapeHtml(zoneName(z))}</div>
+          </div>
+          <div class="zone-prods">${show}</div>`, " zone", () => showZoneOnMap(z));
+      };
+      const first = total ? 3 : 12;
+      zones.slice(0, first).forEach(renderZone);
+      if (zones.length > first) {
+        const more = document.createElement("div");
+        more.className = "empty-state";
+        more.style.padding = "2px 0 8px";
+        more.innerHTML = `<button class="link-btn">Ver ${zones.length - first} zonas más</button>`;
+        more.querySelector("button").addEventListener("click", () => {
+          const anchor = more.nextSibling;
+          zones.slice(first).forEach((z) => resultsList.insertBefore(renderZone(z), anchor));
+          more.remove();
+        });
+        resultsList.appendChild(more);
+      }
     }
 
     const limit = 120;
-    const slice = matches.slice(0, limit);
-    resultsList.innerHTML = "";
-
-    slice.forEach((p, idx) => {
-      const card = document.createElement("div");
-      card.className = "result-card" + (idx === 0 ? " active" : "");
-      card.innerHTML = `
+    if (total) {
+      if (zones.length) sectionTitle("Productos");
+      matches.slice(0, limit).forEach((p) => addCard(`
         <div class="result-top">
-          <div class="result-desc">${escapeHtml(p.desc || "Sin descripción")}</div>
+          <div class="result-desc">${mark(p.desc || "Sin descripción", tokens)}</div>
           <div class="aisle-badge">${escapeHtml(p.pasilloLabel)}</div>
         </div>
         <div class="result-meta">
@@ -867,59 +944,117 @@
           ${p.pos ? `<span>Posición: <strong>${escapeHtml(p.pos)}</strong></span>` : ""}
         </div>
         <div class="sheet-tag">
-          Hoja Excel: <strong>${escapeHtml(p.sheet)}</strong>
+          Hoja: <strong>${escapeHtml(p.sheet)}</strong>
           ${p.planograma ? ` · ${escapeHtml(p.planograma)}` : ""}
           ${p.mismatchAisle ? ` · <span class="warn-note">${escapeHtml(p.mismatchAisle)}</span>` : ""}
-        </div>
-      `;
-
-      card.addEventListener("click", (e) => {
-        if (e.target.classList.contains("copy-mini")) {
-          navigator.clipboard?.writeText(e.target.dataset.copy);
-          e.target.textContent = "✓";
-          setTimeout(() => (e.target.textContent = "Copiar"), 1200);
-          return;
-        }
-        document.querySelectorAll(".result-card").forEach((c) => c.classList.remove("active"));
-        card.classList.add("active");
-        showProductOnMap(p);
-      });
-
-      resultsList.appendChild(card);
-    });
-
-    if (matches.length > limit) {
+        </div>`, "", () => showProductOnMap(p)));
+    }
+    if (total > limit) {
       const more = document.createElement("div");
       more.className = "empty-state";
       more.style.padding = "12px";
-      more.textContent = `Mostrando los primeros ${limit} de ${matches.length.toLocaleString("es-CL")} resultados. Afina tu búsqueda para ver más.`;
+      more.textContent = `Mostrando los primeros ${limit} de ${total.toLocaleString("es-CL")} productos. Afina tu búsqueda para ver más.`;
       resultsList.appendChild(more);
     }
 
-    // Resaltar automáticamente el primer resultado
-    showProductOnMap(slice[0]);
+    // Marca el primer resultado y deja en amarillo claro los demás pasillos con coincidencias
+    if (!tokens.length && !fAisle && !fSheet) return clearSelection();
+    if (total) showProductOnMap(matches[0]); else showZoneOnMap(zones[0]);
+    const first = resultsList.querySelector(total ? ".result-card:not(.zone)" : ".result-card");
+    if (first) first.classList.add("active");
+    document.querySelectorAll(".aisle-rect").forEach((el) => el.classList.remove("aisle-match"));
+    if (tokens.length) {
+      new Set([...matches.map((p) => p.pasilloNum), ...zones.map((z) => z.num)]).forEach((n) => {
+        if (n) document.getElementById(`aisle-${n}`)?.classList.add("aisle-match");
+      });
+    }
+  }
+
+  function showBanner(html) {
+    selectedBanner.style.display = "block";
+    selectedBanner.innerHTML = html + `<div><button class="btn btn-outline back-btn">↑ Volver a los resultados</button></div>`;
+    selectedBanner.querySelector(".back-btn").addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
   }
 
   function showProductOnMap(p) {
     highlightAisle(p.pasilloNum);
-    selectedBanner.style.display = "block";
-    selectedBanner.innerHTML = `
+    showBanner(`
       <strong>${escapeHtml(p.desc)}</strong><br />
       📍 Ubicación: <strong>${escapeHtml(p.pasilloLabel)}</strong>
       ${p.pos ? ` · Posición <strong>${escapeHtml(p.pos)}</strong>` : ""}
       ${p.sap ? ` · SAP: <strong>${escapeHtml(p.sap)}</strong>` : ""}
-      ${p.mismatchAisle ? `<br /><span class="warn-note">Nota: ${escapeHtml(p.mismatchAisle)}</span>` : ""}
-    `;
+      ${p.mismatchAisle ? `<br /><span class="warn-note">Nota: ${escapeHtml(p.mismatchAisle)}</span>` : ""}`);
   }
 
-  function highlightAisle(aisleNum) {
-    document.querySelectorAll(".aisle-rect").forEach((el) => el.classList.remove("aisle-active"));
-    document.querySelectorAll(".aisle-label").forEach((el) => el.classList.remove("aisle-label-active"));
-    if (!aisleNum) return;
-    const rect = document.getElementById(`aisle-${aisleNum}`);
-    const lbl = document.getElementById(`label-${aisleNum}`);
-    if (rect) rect.classList.add("aisle-active");
-    if (lbl) lbl.classList.add("aisle-label-active");
+  function showZoneOnMap(z) {
+    highlightAisle(z.num, z.num ? null : z);
+    showBanner(`📍 <strong>${escapeHtml(zoneName(z))}</strong> · ${escapeHtml(z.sector)}<br />${escapeHtml(z.prod.join(" · "))}`);
+  }
+
+  // --- Mapa ---
+  const COLORES = {
+    pintura: "#fde2e4", muebles: "#ede0d4", hogar: "#e2ece9", jardin: "#d8f3dc", pisos: "#e9ecef",
+    bano: "#d7e9f7", deco: "#f3e1f7", puertas: "#f1e3c8", ferreteria: "#ffe5cc", herramientas: "#ffdede"
+  };
+  // [pasillos, x, y, ancho, alto, paso x, paso y, color]
+  const BLOQUES = [
+    [[20, 19, 18, 17], 70, 50, 225, 40, 0, 52, "pintura"],
+    [[16, 15, 14, 13], 70, 258, 225, 40, 0, 52, "muebles"],
+    [[12, 11, 10, 9, 8], 70, 466, 225, 40, 0, 52, "hogar"],
+    [[7, 6, 5, 4, 3, 2, 1], 70, 726, 225, 40, 0, 52, "jardin"],
+    [[24, 25, 26, 27, 28, 29], 400, 50, 44, 290, 64, 0, "pisos"],
+    [[23, 57, 56, 55, 54, 53], 385, 410, 130, 40, 0, 52, "bano"],
+    [[60, 61, 62, 63], 560, 520, 40, 196, 47, 0, "bano"],
+    [[64, 65, 66, 67], 750, 410, 40, 306, 47, 0, "bano"],
+    [[52], 385, 770, 130, 40, 0, 0, "deco"],
+    [[51, 50, 49, 48, 47, 46, 45, 44], 540, 770, 40, 220, 50, 0, "deco"],
+    [[30, 31, 32, 33], 970, 390, 150, 40, 0, 52, "puertas"],
+    [[34, 35, 36, 37], 970, 598, 150, 40, 0, 52, "ferreteria"],
+    [[38, 39, 40, 41, 42, 43], 970, 806, 150, 40, 0, 52, "herramientas"]
+  ];
+  const TEXTOS = [
+    ["PINTURA Y MUEBLES", 182, 28], ["PISOS Y CERÁMICAS", 582, 28], ["BAÑO, COCINA Y ELECTRO", 660, 386],
+    ["DECO, ILUMINACIÓN Y ELECTRICIDAD", 660, 748], ["JARDÍN Y TEMPORADA", 182, 1112],
+    ["PUERTAS Y FERRETERÍA", 1022, 364], ["HERRAMIENTAS", 1045, 1138]
+  ];
+  // Zonas sin número: posición en este mapa
+  const PUNTOS = {
+    "TRASERA PINTURAS": [38, 95], "TRASERA PASILLOS 1 AL 16": [38, 640], "BAHÍA DE MUEBLES": [325, 300],
+    "PASILLO PRINCIPAL (ACCESO A PATIO)": [340, 165], "PASILLO CENTRAL PINTURAS": [370, 220], "TRASERA FLOORING": [690, 50],
+    "CABECERA 29": [760, 355], "ISLA MAYORISTA": [860, 340], "VENTA MAYORISTA": [1040, 325], "ISLA BAÑOS Y COCINA": [635, 455],
+    "PASILLO CENTRAL": [340, 720], "CABECERA 52 (DECO)": [372, 830], "ZONA DECO": [450, 880], "MESAS DECO": [450, 965],
+    "BAHÍA DE PARRILLAS": [325, 900], "CABECERA 3": [312, 955], "ISLA TEMPORADA": [325, 1010], "ISLA TEMPORADA JARDÍN": [325, 1035],
+    "MARQUESINA JARDÍN": [325, 1165], "TRASERA FERRETERÍA": [1138, 700]
+  };
+
+  (function drawMap() {
+    let h = `<rect x="6" y="6" width="1148" height="1188" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="3" />`;
+    h += `<rect x="385" y="836" width="130" height="154" rx="8" class="zone-box" /><text x="450" y="913" class="sector-label">ISLA DECO</text>`;
+    h += `<rect x="560" y="410" width="181" height="94" rx="8" class="zone-box" /><text x="650" y="457" class="sector-label">ISLA BAÑO</text>`;
+    h += `<rect x="385" y="1050" width="545" height="80" rx="8" class="zone-box" /><text x="657" y="1090" class="sector-label">CAJAS Y ENTRADA</text>`;
+    BLOQUES.forEach(([nums, x, y, w, ht, dx, dy, c]) => nums.forEach((n, i) => {
+      const X = x + dx * i, Y = y + dy * i;
+      h += `<g data-aisle="${n}"><title>Pasillo ${n}</title><rect id="aisle-${n}" class="aisle-rect" x="${X}" y="${Y}" width="${w}" height="${ht}" rx="7" fill="${COLORES[c]}" />` +
+        `<text id="label-${n}" class="aisle-label${w < 60 ? " v" : ""}" x="${X + w / 2}" y="${Y + ht / 2 + 1}">${n}</text></g>`;
+    }));
+    TEXTOS.forEach(([t, x, y]) => (h += `<text x="${x}" y="${y}" class="sector-label">${t}</text>`));
+    h += `<circle id="zonePin" class="zone-pin" r="20" cx="0" cy="0" style="display:none" />`;
+    document.getElementById("storeSvg").innerHTML = h;
+  })();
+
+  function highlightAisle(aisleNum, zone) {
+    document.querySelectorAll(".aisle-active").forEach((el) => el.classList.remove("aisle-active"));
+    document.querySelectorAll(".aisle-label-active").forEach((el) => el.classList.remove("aisle-label-active"));
+    const pin = document.getElementById("zonePin");
+    const pt = zone && PUNTOS[zone.lugar];
+    pin.style.display = pt ? "" : "none";
+    if (pt) { pin.setAttribute("cx", pt[0]); pin.setAttribute("cy", pt[1]); }
+    if (!aisleNum) {
+      if (!zone) document.querySelectorAll(".aisle-match").forEach((el) => el.classList.remove("aisle-match"));
+      return;
+    }
+    document.getElementById(`aisle-${aisleNum}`)?.classList.add("aisle-active");
+    document.getElementById(`label-${aisleNum}`)?.classList.add("aisle-label-active");
   }
 
   function escapeHtml(str) {
@@ -931,9 +1066,9 @@
   }
 
   // --- Eventos de filtros y búsqueda ---
-  searchInput.addEventListener("input", runSearch);
-  aisleFilter.addEventListener("change", runSearch);
-  sheetFilter.addEventListener("change", runSearch);
+  searchInput.addEventListener("input", () => runSearch());
+  aisleFilter.addEventListener("change", () => runSearch());
+  sheetFilter.addEventListener("change", () => runSearch());
   clearSearchBtn.addEventListener("click", () => {
     searchInput.value = "";
     searchInput.focus();
@@ -944,6 +1079,7 @@
   document.querySelectorAll("[data-aisle]").forEach((g) => {
     g.addEventListener("click", () => {
       const num = g.dataset.aisle;
+      searchInput.value = "";
       aisleFilter.value = aisleFilter.value === num ? "" : num;
       runSearch();
     });
