@@ -425,9 +425,73 @@
       font-size: 0.94rem;
     }
 
+    /* --- Solo celular: en pantallas más anchas nada de esto se aplica --- */
+    .phone-tabs, .phone-chips, .see-map, #helpPanel, .aisle-num, .zone-label-phone { display: none; }
+    @media (max-width: 640px) {
+      header { flex-wrap: nowrap; padding: 8px 12px; gap: 10px; border-bottom-width: 3px; }
+      .brand { gap: 10px; min-width: 0; }
+      .brand-logo { width: 50px; }
+      .brand h1 { font-size: 1.02rem; line-height: 1.2; }
+      .brand small { font-size: 0.72rem; }
+      .header-actions { flex-shrink: 0; }
+      #refreshBtn { min-height: 44px; padding: 8px 10px; font-size: 0.84rem; }
+
+      .status-bar { padding: 6px 14px; font-size: 0.78rem; }
+      #statsText { display: none; }
+
+      .main-container { display: block; padding: 0 0 calc(76px + env(safe-area-inset-bottom)); }
+      .panel { border: none; border-radius: 0; box-shadow: none; overflow: visible; }
+      body:not([data-view="map"]) #mapPanel, body:not([data-view="list"]) #listPanel { display: none; }
+      body[data-view="help"] #helpPanel { display: block; }
+      .help-body { padding: 6px 16px 16px; line-height: 1.45; }
+      .help-body h2 { font-size: 1.15rem; margin: 14px 0 6px; }
+      .help-body ul { margin: 0; padding-left: 20px; }
+      .help-body li { margin-bottom: 9px; }
+      .see-map { display: block; margin-top: 10px; font-weight: 700; font-size: 0.95rem; color: var(--primary); }
+
+      .search-box { position: sticky; top: 0; z-index: 5; padding: 10px 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+      #searchInput { padding: 13px 48px 13px 14px; font-size: 1.05rem; }
+      .clear-btn { right: 2px; width: 44px; height: 44px; }
+      .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+      .filter-row label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .filter-row select { width: 100%; min-height: 44px; font-size: 16px; text-overflow: ellipsis; }
+      #resultCount { grid-column: 1 / -1; font-size: 0.86rem; }
+      .phone-chips:not(:empty) { display: flex; gap: 8px; overflow-x: auto; margin: 8px -12px 0; padding: 0 12px 2px; scrollbar-width: none; }
+      .phone-chips::-webkit-scrollbar { display: none; }
+      .aisle-chip { flex-shrink: 0; min-height: 42px; border-radius: 21px; padding: 6px 14px; font-size: 0.92rem; }
+
+      .results-list { max-height: none; overflow: visible; padding: 10px 12px 16px; }
+      .result-card { padding: 14px; }
+      .result-desc { font-size: 1.02rem; }
+      .aisle-badge { font-size: 1rem; padding: 8px 12px; }
+      .code-chip { font-size: 0.88rem; padding: 2px 4px 2px 8px; }
+      .copy-mini { font-size: 0.86rem; min-height: 40px; padding: 0 8px; }
+      .more-btn { width: 100%; min-height: 48px; justify-content: center; font-size: 1rem; }
+
+      .map-header { padding: 12px 14px; }
+      .map-body { padding: 10px 8px; }
+      .selected-aisle-banner { font-size: 0.98rem; line-height: 1.45; padding: 12px; }
+      .back-btn { min-height: 44px; }
+      .aisle-label, .zone-label { display: none; }
+      .aisle-num { display: block; font-size: 27px; font-weight: 800; fill: #1e293b; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+      .aisle-active + .aisle-label + .aisle-num, .aisle-match + .aisle-label + .aisle-num { fill: #9b0000; }
+      .zone-label-phone { display: block; fill: #475569; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+
+      .phone-tabs {
+        display: flex; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+        padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+        background: #fff; border-top: 1px solid var(--border); box-shadow: 0 -2px 8px rgba(0,0,0,0.08);
+      }
+      .phone-tabs button {
+        flex: 1; min-height: 50px; border: none; border-radius: 10px; font: inherit; font-size: 1.02rem;
+        font-weight: 700; background: #eef2f6; color: var(--text); cursor: pointer;
+      }
+      .phone-tabs button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+    }
+
   </style>
 </head>
-<body>
+<body data-view="list">
 
 <header>
   <div class="brand">
@@ -452,7 +516,7 @@
 
 <div class="main-container">
   <!-- PANEL IZQUIERDO: BUSCADOR Y RESULTADOS -->
-  <section class="panel">
+  <section class="panel" id="listPanel">
     <div class="search-box">
       <div class="search-row">
         <div class="search-input-wrap">
@@ -461,6 +525,7 @@
             id="searchInput"
             placeholder="Producto, código SAP o EAN (ej: zapatos, cortina, 186657)"
             autocomplete="off"
+            enterkeyhint="search"
           />
           <button class="clear-btn" id="clearSearchBtn" title="Limpiar búsqueda">✕</button>
         </div>
@@ -480,6 +545,7 @@
         </div>
         <span id="resultCount" style="font-weight: 600; color: var(--text);">0 resultados</span>
       </div>
+      <div class="phone-chips" id="phoneChips"></div>
     </div>
 
     <div class="results-list" id="resultsList">
@@ -621,7 +687,31 @@
 
     </div>
   </section>
+
+  <!-- AYUDA (solo celular) -->
+  <section class="panel" id="helpPanel">
+    <div class="help-body">
+      <h2>¿Cómo se usa?</h2>
+      <ul>
+        <li>Escribe el nombre del producto, el código SAP o el EAN.</li>
+        <li>Toca el código o el producto y verás en el mapa el pasillo donde está, parpadeando.</li>
+      </ul>
+      <h2>¿Qué más puedes hacer?</h2>
+      <ul>
+        <li><strong>Filtrar</strong> por pasillo o por hoja del planograma.</li>
+        <li><strong>Tocar un pasillo del mapa</strong> para ver los productos que tiene.</li>
+        <li><strong>Copiar</strong> el código SAP o el EAN.</li>
+        <li><strong>Actualizar</strong>, arriba a la derecha, para traer la última versión de la base de datos.</li>
+      </ul>
+    </div>
+  </section>
 </div>
+
+<nav class="phone-tabs" aria-label="Vista">
+  <button type="button" data-go="list" aria-pressed="true">🔍 Buscar</button>
+  <button type="button" data-go="map" aria-pressed="false">📍 Mapa</button>
+  <button type="button" data-go="help" aria-pressed="false">❔ Ayuda</button>
+</nav>
 
 <script>
   // --- PLANILLA ONLINE (Google Sheets) ---
@@ -899,6 +989,71 @@
   const statusText = document.getElementById("statusText");
   const statsText = document.getElementById("statsText");
   const selectedBanner = document.getElementById("selectedBanner");
+  const phoneChips = document.getElementById("phoneChips");
+
+  // --- Vista de celular: lista, mapa y ayuda en pestañas ---
+  const phone = window.matchMedia("(max-width: 640px)");
+  let listScroll = 0;
+
+  function setView(view) {
+    if (document.body.dataset.view === view) return;
+    if (document.body.dataset.view === "list") listScroll = window.scrollY;
+    document.body.dataset.view = view;
+    document.querySelectorAll(".phone-tabs button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.go === view));
+    window.scrollTo(0, view === "list" ? listScroll : 0);
+  }
+
+  // El mapa y la ayuda entran al historial para que el botón "atrás" del teléfono vuelva a la lista
+  function goTo(view) {
+    if (view === "list" && history.state?.view) return history.back();
+    if (view !== "list") {
+      if (document.body.dataset.view === "list") history.pushState({ view }, "");
+      else history.replaceState({ view }, "");
+    }
+    setView(view);
+  }
+
+  history.scrollRestoration = "manual";
+  history.replaceState(null, "");
+  window.addEventListener("popstate", () => setView(history.state?.view || "list"));
+  document.querySelectorAll(".phone-tabs button").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.go === document.body.dataset.view) window.scrollTo({ top: 0, behavior: "smooth" });
+    goTo(b.dataset.go);
+  }));
+
+  function setPlaceholder() {
+    searchInput.placeholder = phone.matches ? "¿Qué producto buscas?" : "Producto, código SAP o EAN (ej: zapatos, cortina, 186657)";
+  }
+  setPlaceholder();
+  phone.addEventListener("change", setPlaceholder);
+  searchInput.addEventListener("keydown", (e) => { if (e.key === "Enter" && phone.matches) searchInput.blur(); });
+
+  // Letras grandes para el mapa del celular: número del pasillo y nombre de la zona en varias líneas
+  const svgText = (cls, x, y, size) => {
+    const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    t.setAttribute("class", cls);
+    t.setAttribute("x", x);
+    t.setAttribute("y", y);
+    if (size) t.setAttribute("font-size", size);
+    return t;
+  };
+  document.querySelectorAll("#storeSvg [data-aisle]").forEach((g) => {
+    const b = g.querySelector("rect");
+    const t = svgText("aisle-num", +b.getAttribute("x") + b.getAttribute("width") / 2, +b.getAttribute("y") + b.getAttribute("height") / 2);
+    t.textContent = g.dataset.aisle;
+    g.appendChild(t);
+  });
+  document.querySelectorAll("#storeSvg .zone-label").forEach((label) => {
+    const b = label.previousElementSibling;
+    const [x, y, w, h] = ["x", "y", "width", "height"].map((k) => +b.getAttribute(k));
+    const lines = label.textContent.replace(/ \(.*/, "").split(h < 40 || w > 300 ? / \/ (?=ACCESO)/ : / \/ | (?=CAMIONES|BOMBAS)/);
+    const size = Math.min(20, (w - 8) / (Math.max(...lines.map((l) => l.length)) * 0.7), (h - 6) / (lines.length * 1.15));
+    lines.forEach((l, i) => {
+      const t = svgText("zone-label-phone", x + w / 2, y + h / 2 + (i - (lines.length - 1) / 2) * size * 1.2, size);
+      t.textContent = l;
+      label.parentNode.insertBefore(t, label.nextSibling);
+    });
+  });
 
   // --- Carga de datos en UI ---
   function initCatalog(items, sheetCount, fileName = "Base guardada") {
@@ -912,7 +1067,7 @@
 
     statusDot.className = items.length ? "dot ok" : "dot warn";
     statusText.textContent = items.length
-      ? `Base activa: ${fileName}`
+      ? (phone.matches ? fileName.replace(/^Planilla online · /, "") : `Base activa: ${fileName}`)
       : "No se encontraron productos en la planilla.";
     statsText.textContent = `${items.length.toLocaleString("es-CL")} productos · ${sheetCount} hojas`;
 
@@ -920,7 +1075,7 @@
     const aisles = [...new Set([...items.map((i) => i.pasilloNum), ...ZONAS.map((z) => z.num)].filter(Boolean))].sort(
       (a, b) => Number(a) - Number(b)
     );
-    aisleFilter.innerHTML = `<option value="">Todos los pasillos (${aisles.length})</option>`;
+    aisleFilter.innerHTML = `<option value="">${phone.matches ? "Pasillo: todos" : `Todos los pasillos (${aisles.length})`}</option>`;
     aisles.forEach((a) => {
       const opt = document.createElement("option");
       opt.value = a;
@@ -929,7 +1084,7 @@
     });
 
     const sheets = [...new Set(items.map((i) => i.sheet))];
-    sheetFilter.innerHTML = `<option value="">Todas las hojas (${sheets.length})</option>`;
+    sheetFilter.innerHTML = `<option value="">${phone.matches ? "Hoja: todas" : `Todas las hojas (${sheets.length})`}</option>`;
     sheets.forEach((s) => {
       const opt = document.createElement("option");
       opt.value = s;
@@ -973,7 +1128,8 @@
       onSelect();
       document.querySelectorAll(".result-card").forEach((c) => c.classList.remove("active"));
       card.classList.add("active");
-      if (window.matchMedia("(max-width: 1024px)").matches) {
+      if (phone.matches) goTo("map");
+      else if (window.matchMedia("(max-width: 1024px)").matches) {
         document.getElementById("mapPanel").scrollIntoView({ behavior: "smooth" });
       }
     });
@@ -1035,6 +1191,9 @@
       (zones.length ? ` · ${zones.length} zona${zones.length === 1 ? "" : "s"}` : "");
     resultsList.innerHTML = "";
     resultsList.scrollTop = 0;
+    phoneChips.innerHTML = "";
+    listScroll = 0;
+    if (phone.matches && document.body.dataset.view === "list") window.scrollTo(0, 0);
 
     if (!total && !zones.length) {
       clearSelection();
@@ -1065,7 +1224,8 @@
             <div class="result-desc">${escapeHtml(z.sector)}</div>
             <div class="aisle-badge">${escapeHtml(zoneName(z))}</div>
           </div>
-          <div class="zone-prods">${show}</div>`, " zone", () => showZoneOnMap(z));
+          <div class="zone-prods">${show}</div>
+          <span class="see-map">📍 Ver ubicación en la tienda</span>`, " zone", () => showZoneOnMap(z));
       };
       const first = total ? 3 : 12;
       zones.slice(0, first).forEach(renderZone);
@@ -1083,10 +1243,10 @@
       }
     }
 
-    const limit = 120;
+    const limit = phone.matches ? 30 : 120;
     if (total) {
       if (zones.length) sectionTitle("Productos");
-      matches.slice(0, limit).forEach((p) => addCard(`
+      const renderProduct = (p) => addCard(`
         <div class="result-top">
           <div class="result-desc">${mark(p.desc || "Sin descripción", tokens)}</div>
           <div class="aisle-badge">${escapeHtml(p.pasilloLabel)}</div>
@@ -1101,9 +1261,23 @@
           Hoja: <strong>${escapeHtml(p.sheet)}</strong>
           ${p.planograma ? ` · ${escapeHtml(p.planograma)}` : ""}
           ${p.mismatchAisle ? ` · <span class="warn-note">${escapeHtml(p.mismatchAisle)}</span>` : ""}
-        </div>`, "", () => showProductOnMap(p)));
+        </div>
+        <span class="see-map">📍 Ver ubicación en la tienda</span>`, "", () => showProductOnMap(p));
+      matches.slice(0, limit).forEach(renderProduct);
+      if (phone.matches && total > limit) {
+        let shown = limit;
+        const btn = document.createElement("button");
+        btn.className = "btn btn-outline more-btn";
+        btn.textContent = "Ver más productos";
+        btn.addEventListener("click", () => {
+          matches.slice(shown, shown + limit).forEach((p) => resultsList.insertBefore(renderProduct(p), btn));
+          shown += limit;
+          if (shown >= total) btn.remove();
+        });
+        resultsList.appendChild(btn);
+      }
     }
-    if (total > limit) {
+    if (total > limit && !phone.matches) {
       const more = document.createElement("div");
       more.className = "empty-state";
       more.style.padding = "12px";
@@ -1128,7 +1302,8 @@
           `<button class="aisle-chip${n === fAisle ? " on" : ""}" data-n="${n}">Pasillo ${n}${perAisle[n] ? ` <span>(${perAisle[n].toLocaleString("es-CL")})</span>` : ""}</button>`).join("") +
         `</div>` + (spots.length ? `<div style="margin-top:6px">También en: ${escapeHtml(spots.map((z) => z.lugar).join(" · "))}</div>` : "") +
         (off(list).length ? `<div style="margin-top:6px">No aparece${off(list).length > 1 ? "n" : ""} en este mapa: pasillo${off(list).length > 1 ? "s" : ""} ${off(list).join(", ")}</div>` : ""));
-      selectedBanner.querySelectorAll(".aisle-chip").forEach((c) => c.addEventListener("click", () => pickAisle(c.dataset.n)));
+      phoneChips.innerHTML = selectedBanner.querySelector(".aisle-chips").innerHTML;
+      document.querySelectorAll(".aisle-chip").forEach((c) => c.addEventListener("click", () => pickAisle(c.dataset.n)));
       return;
     }
     if (total) showProductOnMap(matches[0]); else showZoneOnMap(zones[0]);
@@ -1146,8 +1321,11 @@
 
   function showBanner(html) {
     selectedBanner.style.display = "block";
-    selectedBanner.innerHTML = html + `<div><button class="btn btn-outline back-btn">↑ Volver a los resultados</button></div>`;
-    selectedBanner.querySelector(".back-btn").addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+    selectedBanner.innerHTML = html + `<div><button class="btn btn-outline back-btn">${phone.matches ? "Ver la lista de productos" : "↑ Volver a los resultados"}</button></div>`;
+    selectedBanner.querySelector(".back-btn").addEventListener("click", () => {
+      if (phone.matches) goTo("list");
+      else window.scrollTo({ top: 0, behavior: "smooth" });
+    });
   }
 
   function showProductOnMap(p) {
@@ -1203,6 +1381,11 @@
     g.addEventListener("click", () => {
       const num = g.dataset.aisle;
       pickAisle(num);
+      // En el celular, tocar un pasillo muestra qué hay ahí y no un producto suelto
+      if (phone.matches && aisleFilter.value === num && !searchInput.value.trim()) {
+        const z = ZONAS.find((i) => i.num === num);
+        showBanner(`📍 <strong>Pasillo ${num}</strong> · ${resultCount.textContent.split(" · ")[0]}${z ? `<br />${escapeHtml(z.sector)}` : ""}`);
+      }
     });
   });
 
