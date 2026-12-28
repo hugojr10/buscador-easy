@@ -464,8 +464,22 @@
     @keyframes introLogo { from { opacity: 0; transform: scale(0.4); } }
     @keyframes introUp { from { opacity: 0; transform: translateY(18px); } }
 
+    /* --- Lector de código de barras --- */
+    #scanner { position: fixed; inset: 0; z-index: 50; background: #000; color: #fff; }
+    #scanner[hidden], #scanner [hidden] { display: none; }
+    #scanVideo { width: 100%; height: 100%; object-fit: cover; }
+    .scan-frame {
+      position: absolute; left: 50%; top: 42%; width: min(86vw, 420px); height: min(46vw, 210px); transform: translate(-50%, -50%);
+      border: 3px solid #ffd600; border-radius: 14px; box-shadow: 0 0 0 100vmax rgba(0,0,0,0.45);
+    }
+    #scanner { overflow: hidden; }
+    .scan-msg { position: absolute; left: 20px; right: 20px; top: calc(20px + env(safe-area-inset-top)); text-align: center; font-size: 1.1rem; font-weight: 600; line-height: 1.4; }
+    .scan-actions { position: absolute; left: 16px; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); display: flex; gap: 10px; }
+    .scan-actions button { flex: 1; min-height: 54px; border: none; border-radius: 12px; font: inherit; font-size: 1.08rem; font-weight: 700; background: #fff; color: #1b1b1b; cursor: pointer; }
+    .scan-actions #scanTorch[aria-pressed="true"] { background: #ffd600; }
+
     /* --- Solo celular: en pantallas más anchas nada de esto se aplica --- */
-    .phone-tabs, .phone-chips, .see-map, #helpPanel, .aisle-num, .zone-label-phone { display: none; }
+    .phone-tabs, .phone-chips, .see-map, .scan-btn, #helpPanel, .aisle-num, .zone-label-phone { display: none; }
     @media (max-width: 640px) {
       header { flex-wrap: nowrap; padding: 8px 12px; gap: 10px; border-bottom-width: 3px; }
       .brand { gap: 10px; min-width: 0; }
@@ -491,6 +505,12 @@
       .search-box { position: sticky; top: 0; z-index: 5; padding: 10px 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
       #searchInput { padding: 13px 48px 13px 14px; font-size: 1.05rem; }
       .clear-btn { right: 2px; width: 44px; height: 44px; }
+      .search-row { flex-wrap: nowrap; }
+      .search-input-wrap { min-width: 0; }
+      .scan-btn {
+        display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 52px; border: none; border-radius: 8px;
+        background: var(--primary); color: #fff; cursor: pointer; padding: 0;
+      }
       .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
       .filter-row label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       .filter-row select { width: 100%; min-height: 44px; font-size: 16px; text-overflow: ellipsis; }
@@ -639,6 +659,11 @@
           />
           <button class="clear-btn" id="clearSearchBtn" title="Limpiar búsqueda">✕</button>
         </div>
+        <button type="button" class="scan-btn" id="scanBtn" aria-label="Escanear código de barras" title="Escanear código de barras">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7.5 8v8M10.5 8v8M13.5 8v8M16.5 8v8" />
+          </svg>
+        </button>
       </div>
       <div class="filter-row">
         <div>
@@ -815,6 +840,7 @@
       <h2>¿Cómo se usa?</h2>
       <ul>
         <li>Escribe el nombre del producto, el código SAP o el EAN.</li>
+        <li>Toca el cuadradito con barras, al lado del buscador, para <strong>escanear el código de barras</strong> con la cámara.</li>
         <li>Toca el código o el producto y verás en el mapa el pasillo donde está, parpadeando.</li>
       </ul>
       <h2>¿Qué más puedes hacer?</h2>
@@ -833,6 +859,17 @@
   <button type="button" data-go="map" aria-pressed="false">📍 Mapa</button>
   <button type="button" data-go="help" aria-pressed="false">❔ Ayuda</button>
 </nav>
+
+<!-- LECTOR DE CÓDIGO DE BARRAS (solo celular) -->
+<div id="scanner" role="dialog" aria-modal="true" aria-label="Escanear código de barras" hidden>
+  <video id="scanVideo" playsinline muted autoplay></video>
+  <div class="scan-frame" aria-hidden="true"></div>
+  <div class="scan-msg" id="scanMsg" aria-live="polite"></div>
+  <div class="scan-actions">
+    <button type="button" id="scanTorch" hidden>Linterna</button>
+    <button type="button" id="scanClose">Cerrar</button>
+  </div>
+</div>
 
 <script>
   // --- PLANILLA ONLINE (Google Sheets) ---
@@ -1174,7 +1211,10 @@
 
   history.scrollRestoration = "manual";
   history.replaceState(null, "");
-  window.addEventListener("popstate", () => setView(history.state?.view || "list"));
+  window.addEventListener("popstate", () => {
+    if (!scanner.hidden) stopScanner();
+    setView(history.state?.view || "list");
+  });
   document.querySelectorAll(".phone-tabs button").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.go === document.body.dataset.view) window.scrollTo({ top: 0, behavior: "smooth" });
     goTo(b.dataset.go);
@@ -1552,6 +1592,144 @@
     searchInput.focus();
     runSearch();
   });
+
+  // --- Lector de código de barras (solo celular) ---
+  // El iPhone no trae lector en el navegador, así que se usa uno propio (carpeta lector/), que se baja recién al tocar el botón
+  const scanner = document.getElementById("scanner");
+  const scanVideo = document.getElementById("scanVideo");
+  const scanMsg = document.getElementById("scanMsg");
+  const scanTorch = document.getElementById("scanTorch");
+  let scanRun = 0; // cambia al abrir y al cerrar, para botar lo que quedó a medias
+  let scanStream = null;
+  let scanLib = null;
+
+  function loadScanLib() {
+    scanLib ||= new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "lector/zxing-reader.js?v=1";
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    }).then(() => ZXingWASM.prepareZXingModule({
+      overrides: { locateFile: (file, prefix) => (file.endsWith(".wasm") ? new URL("lector/zxing_reader.wasm?v=1", document.baseURI).href : prefix + file) },
+      fireImmediately: true,
+    })).catch((err) => { scanLib = null; throw err; });
+    return scanLib;
+  }
+
+  function stopScanner() {
+    scanRun++;
+    scanStream?.getTracks().forEach((t) => t.stop());
+    scanStream = null;
+    scanVideo.srcObject = null;
+    scanner.hidden = true;
+  }
+  // El botón "atrás" del teléfono también cierra la cámara
+  function closeScanner() {
+    if (scanner.hidden) return;
+    stopScanner();
+    if (history.state?.scan) history.back();
+  }
+
+  const codeKey = (c) => String(c).replace(/\s/g, "").replace(/^0+/, "");
+
+  function searchScanned(code) {
+    const key = codeKey(code);
+    const found = allProducts.find((p) => codeKey(p.ean) === key) || allProducts.find((p) => p.sap && codeKey(p.sap) === key);
+    aisleFilter.value = "";
+    sheetFilter.value = "";
+    searchInput.value = found ? (codeKey(found.ean) === key ? found.ean : found.sap) : code;
+    runSearch();
+    if (!found) {
+      resultsList.innerHTML = `<div class="empty-state">El código <strong>${escapeHtml(code)}</strong> no está en la base de datos.<br />Prueba buscando el producto por su nombre o su código SAP.</div>`;
+    }
+  }
+
+  // Recorta lo que se ve alrededor del recuadro, para leer solo eso
+  function scanFrame(canvas) {
+    const vw = scanVideo.videoWidth, vh = scanVideo.videoHeight;
+    const W = scanVideo.clientWidth, H = scanVideo.clientHeight;
+    const k = Math.max(W / vw, H / vh);
+    const box = scanner.querySelector(".scan-frame").getBoundingClientRect();
+    const sw = Math.min(vw, (box.width * 1.12) / k), sh = Math.min(vh, (box.height * 1.3) / k);
+    const cx = vw / 2 + (box.left + box.width / 2 - W / 2) / k, cy = vh / 2 + (box.top + box.height / 2 - H / 2) / k;
+    const sx = Math.max(0, Math.min(vw - sw, cx - sw / 2)), sy = Math.max(0, Math.min(vh - sh, cy - sh / 2));
+    const z = Math.min(1, 1280 / sw);
+    canvas.width = Math.round(sw * z);
+    canvas.height = Math.round(sh * z);
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(scanVideo, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    return ctx.getImageData(0, 0, canvas.width, canvas.height);
+  }
+
+  async function openScanner() {
+    if (!scanner.hidden) return;
+    const run = ++scanRun;
+    scanner.hidden = false;
+    scanTorch.hidden = true;
+    scanTorch.setAttribute("aria-pressed", "false");
+    scanMsg.textContent = "Abriendo la cámara...";
+    history.pushState({ scan: true }, "");
+    document.getElementById("scanClose").focus();
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new DOMException("", "NotSupportedError");
+      const lib = loadScanLib();
+      lib.catch(() => {});
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      });
+      if (run !== scanRun) return stream.getTracks().forEach((t) => t.stop());
+      scanStream = stream;
+      scanVideo.srcObject = stream;
+      await scanVideo.play();
+      const track = stream.getVideoTracks()[0];
+      const caps = track.getCapabilities?.() || {};
+      if (caps.focusMode?.includes("continuous")) track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
+      scanTorch.hidden = !caps.torch;
+      await lib;
+      if (run !== scanRun) return;
+      scanMsg.textContent = "Pon el código de barras dentro del recuadro";
+      const canvas = document.createElement("canvas");
+      let last = "";
+      while (run === scanRun) {
+        if (scanVideo.videoWidth) {
+          const [hit] = await ZXingWASM.readBarcodes(scanFrame(canvas), { formats: ["EAN13", "EAN8", "UPCA", "UPCE", "Code128"], tryHarder: true, maxNumberOfSymbols: 1 });
+          if (run !== scanRun) return;
+          // Se acepta recién cuando lo lee igual dos veces seguidas
+          if (hit?.text && hit.text === last) {
+            navigator.vibrate?.(80);
+            closeScanner();
+            return searchScanned(hit.text);
+          }
+          if (hit?.text) last = hit.text;
+        }
+        await new Promise((r) => setTimeout(r, 90));
+      }
+    } catch (err) {
+      if (run !== scanRun) return;
+      console.warn("No se pudo escanear:", err);
+      scanStream?.getTracks().forEach((t) => t.stop());
+      scanMsg.textContent =
+        err?.name === "NotAllowedError" ? "La cámara está bloqueada. Dale permiso a esta página en los ajustes del navegador y vuelve a tocar el botón."
+        : err?.name === "NotFoundError" ? "No encontramos una cámara en este dispositivo."
+        : err?.name === "NotReadableError" ? "Otra aplicación está usando la cámara. Ciérrala y prueba de nuevo."
+        : err?.name === "NotSupportedError" ? "Este navegador no deja usar la cámara. Abre la página en Safari o Chrome."
+        : "No se pudo abrir el lector. Revisa tu internet y prueba de nuevo.";
+    }
+  }
+
+  document.getElementById("scanBtn").addEventListener("click", openScanner);
+  document.getElementById("scanClose").addEventListener("click", closeScanner);
+  scanTorch.addEventListener("click", async () => {
+    const on = scanTorch.getAttribute("aria-pressed") !== "true";
+    try {
+      await scanStream?.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: on }] });
+      scanTorch.setAttribute("aria-pressed", on);
+    } catch (err) { scanTorch.hidden = true; }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeScanner(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) closeScanner(); });
 
   // Clic en pasillos del mapa SVG para filtrar
   document.querySelectorAll("[data-aisle]").forEach((g) => {
