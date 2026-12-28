@@ -368,9 +368,10 @@
       stroke-width: 1;
     }
 
-    .rear-box { fill: #f0f4f8; stroke: #475569; stroke-width: 1.4; transition: fill 0.2s; }
-    .rear-box:hover { fill: #dbeafe; }
-    .rear-box ~ text { fill: #1e293b; }
+    /* Traseras, escaleras y rollera: mismo color que los pasillos (Trasera puertas queda clara) */
+    .as-aisle { fill: #f0f4f8; stroke: #475569; stroke-width: 1.4; transition: fill 0.2s; }
+    .as-aisle:hover { fill: #dbeafe; }
+    .as-aisle ~ text { fill: #1e293b; }
 
     .zone-label {
       font-size: 11px;
@@ -685,27 +686,27 @@
             <text x="746.5" y="129" class="zone-label"><tspan x="746.5" dy="-7">TRASERA</tspan><tspan x="746.5" dy="14">PUERTAS</tspan></text>
           </g>
           <g data-aisle="T34">
-            <rect id="aisle-T34" x="690" y="250" width="113" height="87" rx="4" class="zone-box rear-box" />
+            <rect id="aisle-T34" x="690" y="250" width="113" height="87" rx="4" class="zone-box rear-box as-aisle" />
             <text x="746.5" y="293.5" class="zone-label"><tspan x="746.5" dy="-14">TRASERA</tspan><tspan x="746.5" dy="14">FERRETERÍA</tspan><tspan x="746.5" dy="14">34 y 35</tspan></text>
           </g>
           <g data-aisle="T36">
-            <rect id="aisle-T36" x="690" y="344" width="113" height="87" rx="4" class="zone-box rear-box" />
+            <rect id="aisle-T36" x="690" y="344" width="113" height="87" rx="4" class="zone-box rear-box as-aisle" />
             <text x="746.5" y="387.5" class="zone-label"><tspan x="746.5" dy="-14">TRASERA</tspan><tspan x="746.5" dy="14">FERRETERÍA</tspan><tspan x="746.5" dy="14">36 y 37</tspan></text>
           </g>
           <g data-aisle="T38">
-            <rect id="aisle-T38" x="690" y="438" width="113" height="87" rx="4" class="zone-box rear-box" />
+            <rect id="aisle-T38" x="690" y="438" width="113" height="87" rx="4" class="zone-box rear-box as-aisle" />
             <text x="746.5" y="481.5" class="zone-label"><tspan x="746.5" dy="-14">TRASERA</tspan><tspan x="746.5" dy="14">FERRETERÍA</tspan><tspan x="746.5" dy="14">38 y 39</tspan></text>
           </g>
           <g data-aisle="C40">
-            <rect id="aisle-C40" x="736" y="532" width="67" height="65" rx="4" class="zone-box rear-box" />
+            <rect id="aisle-C40" x="736" y="532" width="67" height="65" rx="4" class="zone-box rear-box as-aisle" />
             <text x="769.5" y="564.5" class="zone-label" style="font-size: 9px" data-max="10.5"><tspan x="769.5" dy="-11">TRASERA</tspan><tspan x="769.5" dy="11">CORRAL</tspan><tspan x="769.5" dy="11">40 y 41</tspan></text>
           </g>
           <g data-aisle="C41">
-            <rect id="aisle-C41" x="736" y="601" width="67" height="43" rx="4" class="zone-box rear-box" />
+            <rect id="aisle-C41" x="736" y="601" width="67" height="43" rx="4" class="zone-box rear-box as-aisle" />
             <text x="769.5" y="622.5" class="zone-label" style="font-size: 9px" data-max="10.5"><tspan x="769.5" dy="-11">TRASERA</tspan><tspan x="769.5" dy="11">CORRAL</tspan><tspan x="769.5" dy="11">41 y 42</tspan></text>
           </g>
           <g data-aisle="C42">
-            <rect id="aisle-C42" x="736" y="648" width="67" height="65" rx="4" class="zone-box rear-box" />
+            <rect id="aisle-C42" x="736" y="648" width="67" height="65" rx="4" class="zone-box rear-box as-aisle" />
             <text x="769.5" y="680.5" class="zone-label" style="font-size: 9px" data-max="10.5"><tspan x="769.5" dy="-11">TRASERA</tspan><tspan x="769.5" dy="11">CORRAL</tspan><tspan x="769.5" dy="11">42 y 43</tspan></text>
           </g>
 
@@ -720,7 +721,7 @@
             <text id="label-66" x="207" y="165" class="aisle-label" transform="rotate(-90 207 165)">PASILLO 66 (Bombas/Filtros)</text>
           </g>
           <g data-aisle="ESC">
-            <rect id="aisle-ESC" x="250" y="20" width="124" height="42" rx="4" class="zone-box rear-box" />
+            <rect id="aisle-ESC" x="250" y="20" width="124" height="42" rx="4" class="zone-box rear-box as-aisle" />
             <text x="312" y="41" class="zone-label">ESCALERAS</text>
           </g>
           <g data-aisle="67">
@@ -792,7 +793,7 @@
 
           <!-- Rollera de cables: chica, abajo entre el 46 y el 45, antes de las cajas -->
           <g data-aisle="RC">
-            <rect id="aisle-RC" x="125" y="582" width="90" height="46" rx="4" class="zone-box rear-box" />
+            <rect id="aisle-RC" x="125" y="582" width="90" height="46" rx="4" class="zone-box rear-box as-aisle" />
             <text x="170" y="605" class="zone-label"><tspan x="170" dy="-7">ROLLERA</tspan><tspan x="170" dy="14">DE CABLES</tspan></text>
           </g>
 
