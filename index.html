@@ -456,7 +456,6 @@
     }
     @keyframes introLogo { from { opacity: 0; transform: scale(0.4); } }
     @keyframes introUp { from { opacity: 0; transform: translateY(18px); } }
-    @media (prefers-reduced-motion: reduce) { .intro-logo, .intro-text, #introBtn { animation: none; } }
 
     /* --- Solo celular: en pantallas más anchas nada de esto se aplica --- */
     .phone-tabs, .phone-chips, .see-map, #helpPanel, .aisle-num, .zone-label-phone { display: none; }
@@ -567,12 +566,8 @@
       const target = document.querySelector(".brand-logo").getBoundingClientRect();
       if (!intro.animate || !target.width) return close();
       window.introAnimating = new Promise((resolve) => { done = resolve; });
-      // Con "Reducir movimiento" activado en el teléfono, solo se desvanece
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        intro.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" });
-        return setTimeout(close, 510);
-      }
 
+      // Sale completa aunque el teléfono tenga "Reducir movimiento": dura menos de un segundo
       // El logo vuela a su lugar en el encabezado y el fondo se cierra en círculo detrás de él
       logo.style.animation = "none";
       const from = logo.getBoundingClientRect();
