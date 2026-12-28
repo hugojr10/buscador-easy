@@ -494,8 +494,11 @@
 
       .results-list { max-height: none; overflow: visible; padding: 10px 12px 16px; }
       .result-card { padding: 14px; }
-      .result-desc { font-size: 1.02rem; }
-      .aisle-badge { font-size: 1rem; padding: 8px 12px; }
+      /* Hay descripciones con palabras larguísimas: se cortan para que no ensanchen la página */
+      .result-card, .selected-aisle-banner, .empty-state { overflow-wrap: anywhere; }
+      .result-desc { font-size: 1.02rem; min-width: 0; }
+      .aisle-badge { font-size: 1rem; padding: 8px 12px; flex-shrink: 0; max-width: 50%; white-space: normal; overflow-wrap: normal; }
+      .code-chip { max-width: 100%; }
       .code-chip { font-size: 0.88rem; padding: 2px 4px 2px 8px; }
       .copy-mini { font-size: 0.86rem; min-height: 40px; padding: 0 8px; }
       .more-btn { width: 100%; min-height: 48px; justify-content: center; font-size: 1rem; }
