@@ -425,6 +425,35 @@
       font-size: 0.94rem;
     }
 
+    /* --- Portada --- */
+    body.intro-on { overflow: hidden; }
+    #intro { position: fixed; inset: 0; z-index: 100; color: #fff; }
+    .intro-bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 32%, #c81a26 0%, #7d0f18 42%, #1b1013 100%); }
+    .intro-content {
+      position: relative; height: 100%; overflow-y: auto; padding: 24px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: safe center;
+    }
+    .intro-logo { width: 184px; height: 184px; flex-shrink: 0; animation: introLogo 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+    .intro-text { animation: introUp 0.45s 0.25s ease-out both; }
+    .intro-text h2 { margin: 26px 0 10px; font-size: 1.65rem; line-height: 1.2; }
+    .intro-text p { margin: 0 auto; max-width: 320px; font-size: 1.08rem; line-height: 1.45; color: #ffe3e5; }
+    #introBtn {
+      margin-top: 32px; width: 100%; max-width: 300px; min-height: 60px; flex-shrink: 0; border: none; border-radius: 30px;
+      background: #ffd600; color: #1b1b1b; font: inherit; font-size: 1.25rem; font-weight: 800; cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35); animation: introUp 0.45s 0.4s ease-out both;
+    }
+    #introBtn:hover { background: #ffe04a; }
+    #introBtn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    @media (max-height: 480px) {
+      .intro-content { padding: 12px 24px; }
+      .intro-logo { width: 104px; height: 104px; }
+      .intro-text h2 { margin: 12px 0 6px; font-size: 1.35rem; }
+      #introBtn { margin-top: 16px; min-height: 50px; }
+    }
+    @keyframes introLogo { from { opacity: 0; transform: scale(0.4); } }
+    @keyframes introUp { from { opacity: 0; transform: translateY(18px); } }
+    @media (prefers-reduced-motion: reduce) { .intro-logo, .intro-text, #introBtn { animation: none; } }
+
     /* --- Solo celular: en pantallas más anchas nada de esto se aplica --- */
     .phone-tabs, .phone-chips, .see-map, #helpPanel, .aisle-num, .zone-label-phone { display: none; }
     @media (max-width: 640px) {
@@ -491,7 +520,60 @@
 
   </style>
 </head>
-<body data-view="list">
+<body data-view="list" class="intro-on">
+
+<!-- PORTADA: la planilla se va cargando detrás mientras se muestra -->
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+  <div class="intro-bg"></div>
+  <div class="intro-content">
+    <img class="intro-logo" src="logo-easy-los-andes.png" alt="Easy Cencosud Los Andes" />
+    <div class="intro-text">
+      <h2 id="introTitle">Buscador de Productos &amp; Pasillos</h2>
+      <p>Encuentra en qué pasillo está cada producto de la tienda.</p>
+    </div>
+    <button type="button" id="introBtn" autofocus>Entrar</button>
+  </div>
+</div>
+<script>
+  (function () {
+    const intro = document.getElementById("intro");
+    const btn = document.getElementById("introBtn");
+    const close = () => { intro.remove(); document.body.classList.remove("intro-on"); };
+    // Si ya entró en esta pestaña, recargar la página no vuelve a mostrar la portada
+    try { if (sessionStorage.getItem("entro")) return close(); } catch (e) {}
+
+    btn.addEventListener("click", () => {
+      btn.disabled = true;
+      try { sessionStorage.setItem("entro", "1"); } catch (e) {}
+      const bg = intro.querySelector(".intro-bg");
+      const logo = intro.querySelector(".intro-logo");
+      const target = document.querySelector(".brand-logo").getBoundingClientRect();
+      if (!intro.animate || !target.width || matchMedia("(prefers-reduced-motion: reduce)").matches) return close();
+
+      // El logo vuela a su lugar en el encabezado y el fondo se cierra en círculo detrás de él
+      logo.style.animation = "none";
+      const from = logo.getBoundingClientRect();
+      const x = target.left + target.width / 2, y = target.top + target.height / 2;
+      const dx = x - (from.left + from.width / 2), dy = y - (from.top + from.height / 2);
+      const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      const end = { fill: "forwards" };
+      [intro.querySelector(".intro-text"), btn].forEach((el) => {
+        el.style.animation = "none";
+        el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, ...end });
+      });
+      logo.animate([
+        { transform: "none" },
+        { transform: "scale(1.14)", offset: 0.25, easing: "cubic-bezier(0.5, 0, 0.2, 1)" },
+        { transform: `translate(${dx}px, ${dy}px) scale(${target.width / from.width})` },
+      ], { duration: 850, ...end });
+      bg.animate([
+        { clipPath: `circle(${radius}px at ${x}px ${y}px)` },
+        { clipPath: `circle(0px at ${x}px ${y}px)` },
+      ], { duration: 620, delay: 230, easing: "cubic-bezier(0.5, 0, 0.3, 1)", fill: "both" });
+      setTimeout(close, 860);
+    });
+  })();
+</script>
 
 <header>
   <div class="brand">
