@@ -783,8 +783,10 @@
           <text x="371" y="646" class="zone-label" transform="rotate(-90 371 646)">BAHÍA HERRAM.</text>
 
           <!-- Rollera de cables: chica, abajo entre el 46 y el 45, antes de las cajas -->
-          <rect x="125" y="582" width="90" height="46" rx="4" class="zone-box" />
-          <text x="170" y="605" class="zone-label"><tspan x="170" dy="-7">ROLLERA</tspan><tspan x="170" dy="14">DE CABLES</tspan></text>
+          <g data-aisle="RC">
+            <rect id="aisle-RC" x="125" y="582" width="90" height="46" rx="4" class="zone-box rear-box" />
+            <text x="170" y="605" class="zone-label"><tspan x="170" dy="-7">ROLLERA</tspan><tspan x="170" dy="14">DE CABLES</tspan></text>
+          </g>
 
           <!-- Zona inferior: cajas -->
           <rect x="28" y="640" width="314" height="130" rx="4" class="zone-box" />
@@ -987,7 +989,7 @@
     return m2 ? m2[1] : "";
   }
 
-  // --- Traseras: cada una tiene su cuadro propio en el mapa ---
+  // --- Traseras y rollera de cables: cada una tiene su cuadro propio en el mapa ---
   const TRASERAS = {
     T34: "Trasera ferretería 34 y 35",
     T36: "Trasera ferretería 36 y 37",
@@ -995,7 +997,8 @@
     C40: "Trasera corral de herramientas 40 y 41",
     C41: "Trasera corral de herramientas 41 y 42",
     C42: "Trasera corral de herramientas 42 y 43",
-    TP: "Trasera puertas"
+    TP: "Trasera puertas",
+    RC: "Rollera de cables"
   };
   const placeName = (n) => TRASERAS[n] || `Pasillo ${n}`;
   const placeOrder = (n) => (TRASERAS[n] ? 100 + Object.keys(TRASERAS).indexOf(n) : Number(n));
@@ -1045,6 +1048,7 @@
       const colMarca = headers.findIndex((h) => h.includes("MARCA"));
       const colRear = headers.findIndex((h) => h.startsWith("ENTRE PASILLOS")); // dice en qué parte de la trasera va cada producto
       const colRearCheck = headers.findIndex((h) => h.includes("TRASERA")); // casilla "¿TRASERA?"
+      const colSpoolCheck = headers.findIndex((h) => h.includes("ROLLERA")); // casilla "¿ROLLERA?" de los cables por metro
 
       // Buscar Sección, Planograma y Pasillo en las filas superiores
       let seccion = "";
@@ -1097,8 +1101,8 @@
         if (seen.has(dedupKey)) continue;
         seen.add(dedupKey);
 
-        const checked = colRearCheck >= 0 && /^(true|verdadero|si|x)$/.test(norm(row[colRearCheck]).trim());
-        const rear = (colRear >= 0 && rearPlace(row[colRear])) || (checked ? rearPlace(`pasillo ${primaryAisleNum}`) : "");
+        const isChecked = (col) => col >= 0 && /^(true|verdadero|si|x)$/.test(norm(row[col]).trim());
+        const rear = (isChecked(colSpoolCheck) && "RC") || (colRear >= 0 && rearPlace(row[colRear])) || (isChecked(colRearCheck) ? rearPlace(`pasillo ${primaryAisleNum}`) : "");
 
         items.push({
           sheet: sheetName,
