@@ -674,14 +674,14 @@
           <rect x="8" y="8" width="804" height="544" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" />
 
           <!-- Patio de camiones (Derecha, igual al PDF) -->
-          <rect x="695" y="18" width="108" height="310" class="zone-box" fill="#f1f5f9" />
-          <text x="749" y="160" class="zone-label" transform="rotate(-90 749 160)">PATIO CAMIONES (450,80 m²)</text>
+          <rect x="747" y="18" width="56" height="310" class="zone-box" fill="#f1f5f9" />
+          <text x="775" y="173" class="zone-label" transform="rotate(-90 775 173)">PATIO CAMIONES (450,80 m²)</text>
 
-          <rect x="695" y="335" width="108" height="60" class="zone-box" fill="#e2e8f0" />
-          <text x="749" y="365" class="zone-label">SALA BOMBAS</text>
+          <rect x="747" y="335" width="56" height="60" class="zone-box" fill="#e2e8f0" />
+          <text x="775" y="365" class="zone-label"><tspan x="775" dy="-6">SALA </tspan><tspan x="775" dy="12">BOMBAS</tspan></text>
 
-          <rect x="695" y="402" width="108" height="138" class="zone-box" fill="#f1f5f9" />
-          <text x="749" y="471" class="zone-label" transform="rotate(-90 749 471)">PATIO CAMIONES (128 m²)</text>
+          <rect x="747" y="402" width="56" height="138" class="zone-box" fill="#f1f5f9" />
+          <text x="775" y="471" class="zone-label" transform="rotate(-90 775 471)">PATIO CAMIONES (128 m²)</text>
 
           <!-- Áreas izquierda de la tienda -->
           <rect x="18" y="18" width="180" height="125" class="zone-box" />
@@ -1148,12 +1148,16 @@
   });
   document.querySelectorAll("#storeSvg .zone-label").forEach((label) => {
     const b = label.previousElementSibling;
-    const [x, y, w, h] = ["x", "y", "width", "height"].map((k) => +b.getAttribute(k));
+    const [bx, by, bw, bh] = ["x", "y", "width", "height"].map((k) => +b.getAttribute(k));
+    // En las zonas angostas y altas el texto va de lado
+    const side = bh > bw * 2;
+    const [cx, cy, w, h] = [bx + bw / 2, by + bh / 2, side ? bh : bw, side ? bw : bh];
     const lines = label.textContent.replace(/ \(.*/, "").split(h < 40 || w > 300 ? / \/ (?=ACCESO)/ : / \/ | (?=CAMIONES|BOMBAS)/);
     const size = Math.min(20, (w - 8) / (Math.max(...lines.map((l) => l.length)) * 0.7), (h - 6) / (lines.length * 1.15));
     lines.forEach((l, i) => {
-      const t = svgText("zone-label-phone", x + w / 2, y + h / 2 + (i - (lines.length - 1) / 2) * size * 1.2, size);
+      const t = svgText("zone-label-phone", cx, cy + (i - (lines.length - 1) / 2) * size * 1.2, size);
       t.textContent = l;
+      if (side) t.setAttribute("transform", `rotate(-90 ${cx} ${cy})`);
       label.parentNode.insertBefore(t, label.nextSibling);
     });
   });
