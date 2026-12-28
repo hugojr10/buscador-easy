@@ -464,6 +464,13 @@
     @keyframes introLogo { from { opacity: 0; transform: scale(0.4); } }
     @keyframes introUp { from { opacity: 0; transform: translateY(18px); } }
 
+    .reset-btn {
+      margin-left: auto; padding: 4px 2px; border: none; background: none; color: var(--muted);
+      font: inherit; font-size: 0.76rem; cursor: pointer; white-space: nowrap;
+    }
+    .reset-btn:hover { color: var(--primary); text-decoration: underline; }
+    .reset-btn[hidden] { display: none; }
+
     /* --- Lector de código de barras --- */
     #scanner { position: fixed; inset: 0; z-index: 50; background: #000; color: #fff; }
     #scanner[hidden], #scanner [hidden] { display: none; }
@@ -514,7 +521,9 @@
       .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
       .filter-row label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       .filter-row select { width: 100%; min-height: 44px; font-size: 16px; text-overflow: ellipsis; }
-      #resultCount { grid-column: 1 / -1; font-size: 0.86rem; }
+      #resultCount { font-size: 0.86rem; align-self: center; }
+      #resultCount:has(+ [hidden]) { grid-column: 1 / -1; }
+      .reset-btn { min-height: 32px; padding: 4px 4px 4px 16px; }
       .phone-chips:not(:empty) { display: flex; gap: 8px; overflow-x: auto; margin: 8px -12px 0; padding: 0 12px 2px; scrollbar-width: none; }
       .phone-chips::-webkit-scrollbar { display: none; }
       .aisle-chip { flex-shrink: 0; min-height: 42px; border-radius: 21px; padding: 6px 14px; font-size: 0.92rem; }
@@ -679,6 +688,7 @@
           </select>
         </div>
         <span id="resultCount" style="font-weight: 600; color: var(--text);">0 resultados</span>
+        <button type="button" class="reset-btn" id="resetBtn" hidden>✕ Limpiar filtros</button>
       </div>
       <div class="phone-chips" id="phoneChips"></div>
     </div>
@@ -1186,6 +1196,7 @@
   const statsText = document.getElementById("statsText");
   const selectedBanner = document.getElementById("selectedBanner");
   const phoneChips = document.getElementById("phoneChips");
+  const resetBtn = document.getElementById("resetBtn");
 
   // --- Vista de celular: lista, mapa y ayuda en pestañas ---
   const phone = window.matchMedia("(max-width: 640px)");
@@ -1350,6 +1361,7 @@
     clearSearchBtn.style.display = text ? "block" : "none";
     const fAisle = aisleFilter.value;
     const fSheet = sheetFilter.value;
+    resetBtn.hidden = !(text || fAisle || fSheet);
 
     // "pasillo 39" escrito a mano equivale a usar el filtro
     const m = norm(text).match(/^pas(?:illo)?\s*(\d{1,2})$/);
@@ -1730,6 +1742,14 @@
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeScanner(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) closeScanner(); });
+
+  // Borra lo buscado, el pasillo y la hoja, y deja todo como al entrar
+  resetBtn.addEventListener("click", () => {
+    searchInput.value = "";
+    aisleFilter.value = "";
+    sheetFilter.value = "";
+    runSearch(); // sin filtros, también apaga el mapa
+  });
 
   // Clic en pasillos del mapa SVG para filtrar
   document.querySelectorAll("[data-aisle]").forEach((g) => {
