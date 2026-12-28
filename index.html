@@ -1031,7 +1031,8 @@
       const colSap = headers.findIndex((h) => h.includes("CODIGO EASY") || h.includes("SAP"));
       const colDesc = headers.findIndex((h) => h.includes("DESCRIPCION"));
       const colMarca = headers.findIndex((h) => h.includes("MARCA"));
-      const colRear = headers.findIndex((h) => /^(TRASERA|ENTRE PASILLOS)/.test(h)); // dice en qué parte de la trasera va cada producto
+      const colRear = headers.findIndex((h) => h.startsWith("ENTRE PASILLOS")); // dice en qué parte de la trasera va cada producto
+      const colRearCheck = headers.findIndex((h) => h.includes("TRASERA")); // casilla "¿TRASERA?"
 
       // Buscar Sección, Planograma y Pasillo en las filas superiores
       let seccion = "";
@@ -1052,7 +1053,8 @@
 
       const sheetAisleNum = extractAisleNumber(sheetName);
       const headerAisleNum = extractAisleNumber(headerPasilloText);
-      const isRear = /TRASER/i.test(sheetName) || /TRASER/i.test(headerPasilloText);
+      // Con la casilla "¿TRASERA?" manda la casilla; sin ella, el nombre de la hoja
+      const isRear = colRearCheck < 0 && (/TRASER/i.test(sheetName) || /TRASER/i.test(headerPasilloText));
 
       // Pasillo principal: usamos el de la pestaña si existe, y registramos si D1 dice otro
       const sheetRear = isRear ? rearPlace(sheetName) || rearPlace(headerPasilloText) : "";
@@ -1083,14 +1085,15 @@
         if (seen.has(dedupKey)) continue;
         seen.add(dedupKey);
 
-        const rear = colRear >= 0 ? rearPlace(row[colRear]) : "";
+        const checked = colRearCheck >= 0 && /^(true|verdadero|si|x)$/.test(norm(row[colRearCheck]).trim());
+        const rear = (colRear >= 0 && rearPlace(row[colRear])) || (checked ? rearPlace(`pasillo ${primaryAisleNum}`) : "");
 
         items.push({
           sheet: sheetName,
           seccion,
           planograma,
           pasilloNum: rear || primaryAisleNum,
-          pasilloAltNum: rear || sheetRear ? "" : headerAisleNum,
+          pasilloAltNum: rear || sheetRear ? sheetAisleNum || headerAisleNum : headerAisleNum, // los de trasera siguen saliendo al elegir su pasillo
           pasilloLabel: rear ? placeName(rear).toUpperCase() : primaryAisleLabel,
           mismatchAisle,
           pos,
@@ -1320,6 +1323,7 @@
       if (inAisle) matches.push({ p, s });
     }
     if (tokens.length) matches.sort((a, b) => b.s - a.s);
+    else if (fAisle) matches.sort((a, b) => (b.p.pasilloNum === fAisle) - (a.p.pasilloNum === fAisle));
     matches = matches.map((r) => r.p);
 
     const total = matches.length;
