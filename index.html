@@ -1122,7 +1122,7 @@
       // Pasillo principal: usamos el de la pestaña si existe, y registramos si D1 dice otro
       const sheetRear = isRear ? rearPlace(sheetName) || rearPlace(headerPasilloText) : "";
       // La hoja "ROLLERA DE CABLES" completa va a la rollera; en las demás manda la casilla
-      const sheetSpool = colSpoolCheck < 0 && /ROLLERA/i.test(sheetName) ? "RC" : "";
+      const sheetSpool = colSpoolCheck < 0 && /ROLLERA/i.test(sheetName) ? "RC" : /^ESCALERAS?$/i.test(sheetName.trim()) ? "ESC" : ""; // hojas con bloque propio en el mapa
       const primaryAisleNum = sheetSpool || sheetRear || sheetAisleNum || headerAisleNum;
       const primaryAisleLabel = sheetSpool || sheetRear
         ? placeName(sheetSpool || sheetRear).toUpperCase()
