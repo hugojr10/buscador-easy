@@ -693,16 +693,16 @@
             <text x="746.5" y="481.5" class="zone-label"><tspan x="746.5" dy="-14">TRASERA</tspan><tspan x="746.5" dy="14">FERRETERÍA</tspan><tspan x="746.5" dy="14">38 y 39</tspan></text>
           </g>
           <g data-aisle="C40">
-            <rect id="aisle-C40" x="690" y="532" width="113" height="65" rx="4" class="zone-box rear-box" />
-            <text x="746.5" y="564.5" class="zone-label"><tspan x="746.5" dy="-14">TRASERA</tspan><tspan x="746.5" dy="14">CORRAL</tspan><tspan x="746.5" dy="14">40 y 41</tspan></text>
+            <rect id="aisle-C40" x="736" y="532" width="67" height="65" rx="4" class="zone-box rear-box" />
+            <text x="769.5" y="564.5" class="zone-label" style="font-size: 9px" data-max="10.5"><tspan x="769.5" dy="-11">TRASERA</tspan><tspan x="769.5" dy="11">CORRAL</tspan><tspan x="769.5" dy="11">40 y 41</tspan></text>
           </g>
           <g data-aisle="C41">
-            <rect id="aisle-C41" x="690" y="601" width="113" height="43" rx="4" class="zone-box rear-box" />
-            <text x="746.5" y="622.5" class="zone-label"><tspan x="746.5" dy="-7">TRASERA CORRAL</tspan><tspan x="746.5" dy="14">41 y 42</tspan></text>
+            <rect id="aisle-C41" x="736" y="601" width="67" height="43" rx="4" class="zone-box rear-box" />
+            <text x="769.5" y="622.5" class="zone-label" style="font-size: 9px" data-max="10.5"><tspan x="769.5" dy="-11">TRASERA</tspan><tspan x="769.5" dy="11">CORRAL</tspan><tspan x="769.5" dy="11">41 y 42</tspan></text>
           </g>
           <g data-aisle="C42">
-            <rect id="aisle-C42" x="690" y="648" width="113" height="65" rx="4" class="zone-box rear-box" />
-            <text x="746.5" y="680.5" class="zone-label"><tspan x="746.5" dy="-14">TRASERA</tspan><tspan x="746.5" dy="14">CORRAL</tspan><tspan x="746.5" dy="14">42 y 43</tspan></text>
+            <rect id="aisle-C42" x="736" y="648" width="67" height="65" rx="4" class="zone-box rear-box" />
+            <text x="769.5" y="680.5" class="zone-label" style="font-size: 9px" data-max="10.5"><tspan x="769.5" dy="-11">TRASERA</tspan><tspan x="769.5" dy="11">CORRAL</tspan><tspan x="769.5" dy="11">42 y 43</tspan></text>
           </g>
 
           <!-- PASILLOS VERTICALES: arriba (vacío, 65, 66, 67) y su continuación abajo (47, 46, 45, 44). El 67 y el 44 son el pasillo central: doble ancho y seguidos -->
@@ -764,20 +764,20 @@
             <text id="label-39" x="540" y="505" class="aisle-label">PASILLO 39 (Seguridad/Ropa)</text>
           </g>
           <g data-aisle="40">
-            <rect id="aisle-40" x="400" y="532" width="280" height="40" rx="4" class="aisle-rect" />
-            <text id="label-40" x="540" y="552" class="aisle-label">PASILLO 40 (Herr. Manuales)</text>
+            <rect id="aisle-40" x="400" y="532" width="326" height="40" rx="4" class="aisle-rect" />
+            <text id="label-40" x="563" y="552" class="aisle-label">PASILLO 40 (Herr. Manuales)</text>
           </g>
           <g data-aisle="41">
-            <rect id="aisle-41" x="400" y="579" width="280" height="40" rx="4" class="aisle-rect" />
-            <text id="label-41" x="540" y="599" class="aisle-label">PASILLO 41 (Generadores)</text>
+            <rect id="aisle-41" x="400" y="579" width="326" height="40" rx="4" class="aisle-rect" />
+            <text id="label-41" x="563" y="599" class="aisle-label">PASILLO 41 (Generadores)</text>
           </g>
           <g data-aisle="42">
-            <rect id="aisle-42" x="400" y="626" width="280" height="40" rx="4" class="aisle-rect" />
-            <text id="label-42" x="540" y="646" class="aisle-label">PASILLO 42 (Estacionarias)</text>
+            <rect id="aisle-42" x="400" y="626" width="326" height="40" rx="4" class="aisle-rect" />
+            <text id="label-42" x="563" y="646" class="aisle-label">PASILLO 42 (Estacionarias)</text>
           </g>
           <g data-aisle="43">
-            <rect id="aisle-43" x="400" y="673" width="280" height="40" rx="4" class="aisle-rect" />
-            <text id="label-43" x="540" y="693" class="aisle-label">PASILLO 43 (Portátiles/Acc.)</text>
+            <rect id="aisle-43" x="400" y="673" width="326" height="40" rx="4" class="aisle-rect" />
+            <text id="label-43" x="563" y="693" class="aisle-label">PASILLO 43 (Portátiles/Acc.)</text>
           </g>
           <rect x="352" y="579" width="38" height="134" rx="4" class="zone-box" />
           <text x="371" y="646" class="zone-label" transform="rotate(-90 371 646)">BAHÍA HERRAM.</text>
@@ -1197,7 +1197,7 @@
     const [cx, cy, w, h] = [bx + bw / 2, by + bh / 2, side ? bh : bw, side ? bw : bh];
     const lines = (label.children.length ? [...label.children].map((t) => t.textContent) : [label.textContent.replace(/ \(.*/, "")])
       .flatMap((l) => (side ? [l] : l.split(" / ")));
-    const size = Math.min(24, (w - 8) / (Math.max(...lines.map((l) => l.length)) * 0.7), (h - 6) / (lines.length * 1.15));
+    const size = Math.min(+label.dataset.max || 24, (w - 8) / (Math.max(...lines.map((l) => l.length)) * 0.7), (h - 6) / (lines.length * 1.15));
     lines.forEach((l, i) => {
       const t = svgText("zone-label-phone", cx, cy + (i - (lines.length - 1) / 2) * size * 1.2, size);
       t.textContent = l;
