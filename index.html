@@ -692,9 +692,17 @@
             <rect id="aisle-T38" x="690" y="438" width="113" height="87" rx="4" class="zone-box rear-box" />
             <text x="746.5" y="481.5" class="zone-label"><tspan x="746.5" dy="-14">TRASERA</tspan><tspan x="746.5" dy="14">FERRETERÍA</tspan><tspan x="746.5" dy="14">38 y 39</tspan></text>
           </g>
-          <g data-aisle="TC">
-            <rect id="aisle-TC" x="756" y="532" width="47" height="181" rx="4" class="zone-box rear-box" />
-            <text x="779.5" y="622.5" class="zone-label" transform="rotate(-90 779.5 622.5)"><tspan x="779.5" dy="-7">TRASERA CORRAL</tspan><tspan x="779.5" dy="14">DE HERRAMIENTAS</tspan></text>
+          <g data-aisle="C40">
+            <rect id="aisle-C40" x="720" y="532" width="83" height="64" rx="4" class="zone-box rear-box" />
+            <text x="761.5" y="564" class="zone-label"><tspan x="761.5" dy="-7">CORRAL</tspan><tspan x="761.5" dy="14">40 y 41</tspan></text>
+          </g>
+          <g data-aisle="C41">
+            <rect id="aisle-C41" x="720" y="602" width="83" height="41" rx="4" class="zone-box rear-box" />
+            <text x="761.5" y="622.5" class="zone-label"><tspan x="761.5" dy="-7">CORRAL</tspan><tspan x="761.5" dy="14">41 y 42</tspan></text>
+          </g>
+          <g data-aisle="C42">
+            <rect id="aisle-C42" x="720" y="649" width="83" height="64" rx="4" class="zone-box rear-box" />
+            <text x="761.5" y="681" class="zone-label"><tspan x="761.5" dy="-7">CORRAL</tspan><tspan x="761.5" dy="14">42 y 43</tspan></text>
           </g>
 
           <!-- PASILLOS VERTICALES: arriba (vacío, 65, 66, 67) y su continuación abajo (47, 46, 45, 44). El 67 y el 44 son el pasillo central: doble ancho y seguidos -->
@@ -756,20 +764,20 @@
             <text id="label-39" x="540" y="505" class="aisle-label">PASILLO 39 (Seguridad/Ropa)</text>
           </g>
           <g data-aisle="40">
-            <rect id="aisle-40" x="400" y="532" width="346" height="40" rx="4" class="aisle-rect" />
-            <text id="label-40" x="573" y="552" class="aisle-label">PASILLO 40 (Herr. Manuales)</text>
+            <rect id="aisle-40" x="400" y="532" width="312" height="40" rx="4" class="aisle-rect" />
+            <text id="label-40" x="556" y="552" class="aisle-label">PASILLO 40 (Herr. Manuales)</text>
           </g>
           <g data-aisle="41">
-            <rect id="aisle-41" x="400" y="579" width="346" height="40" rx="4" class="aisle-rect" />
-            <text id="label-41" x="573" y="599" class="aisle-label">PASILLO 41 (Generadores)</text>
+            <rect id="aisle-41" x="400" y="579" width="312" height="40" rx="4" class="aisle-rect" />
+            <text id="label-41" x="556" y="599" class="aisle-label">PASILLO 41 (Generadores)</text>
           </g>
           <g data-aisle="42">
-            <rect id="aisle-42" x="400" y="626" width="346" height="40" rx="4" class="aisle-rect" />
-            <text id="label-42" x="573" y="646" class="aisle-label">PASILLO 42 (Estacionarias)</text>
+            <rect id="aisle-42" x="400" y="626" width="312" height="40" rx="4" class="aisle-rect" />
+            <text id="label-42" x="556" y="646" class="aisle-label">PASILLO 42 (Estacionarias)</text>
           </g>
           <g data-aisle="43">
-            <rect id="aisle-43" x="400" y="673" width="346" height="40" rx="4" class="aisle-rect" />
-            <text id="label-43" x="573" y="693" class="aisle-label">PASILLO 43 (Portátiles/Acc.)</text>
+            <rect id="aisle-43" x="400" y="673" width="312" height="40" rx="4" class="aisle-rect" />
+            <text id="label-43" x="556" y="693" class="aisle-label">PASILLO 43 (Portátiles/Acc.)</text>
           </g>
           <rect x="352" y="579" width="38" height="134" rx="4" class="zone-box" />
           <text x="371" y="646" class="zone-label" transform="rotate(-90 371 646)">BAHÍA HERRAM.</text>
@@ -982,7 +990,9 @@
     T34: "Trasera ferretería 34 y 35",
     T36: "Trasera ferretería 36 y 37",
     T38: "Trasera ferretería 38 y 39",
-    TC: "Trasera corral de herramientas",
+    C40: "Trasera corral de herramientas 40 y 41",
+    C41: "Trasera corral de herramientas 41 y 42",
+    C42: "Trasera corral de herramientas 42 y 43",
     TP: "Trasera puertas"
   };
   const placeName = (n) => TRASERAS[n] || `Pasillo ${n}`;
@@ -992,10 +1002,10 @@
   function rearPlace(text) {
     const t = norm(text);
     const n = Number(extractAisleNumber(t) || (t.match(/\b(3\d|4[0-3])\b/) || [])[1]);
-    if (n >= 40 && n <= 43) return "TC";
+    // El corral va en tres tramos: 40 a mitad del 41, entre 41 y 42, y mitad del 42 a 43
+    if (n >= 40 && n <= 43) return `C${Math.min(n, 42)}`;
     if (n >= 34 && n <= 39) return `T${n - (n % 2)}`;
     if (n >= 30 && n <= 33) return "TP";
-    if (/corral/.test(t)) return "TC";
     return /puerta|ventana/.test(t) ? "TP" : "";
   }
 
