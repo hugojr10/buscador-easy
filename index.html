@@ -1074,9 +1074,11 @@
 
       // Pasillo principal: usamos el de la pestaña si existe, y registramos si D1 dice otro
       const sheetRear = isRear ? rearPlace(sheetName) || rearPlace(headerPasilloText) : "";
-      const primaryAisleNum = sheetRear || sheetAisleNum || headerAisleNum;
-      const primaryAisleLabel = sheetRear
-        ? placeName(sheetRear).toUpperCase()
+      // La hoja "ROLLERA DE CABLES" completa va a la rollera; en las demás manda la casilla
+      const sheetSpool = colSpoolCheck < 0 && /ROLLERA/i.test(sheetName) ? "RC" : "";
+      const primaryAisleNum = sheetSpool || sheetRear || sheetAisleNum || headerAisleNum;
+      const primaryAisleLabel = sheetSpool || sheetRear
+        ? placeName(sheetSpool || sheetRear).toUpperCase()
         : primaryAisleNum
         ? `PASILLO ${primaryAisleNum}${isRear ? " (TRASERA)" : ""}`
         : (headerPasilloText || sheetName);
@@ -1109,7 +1111,7 @@
           seccion,
           planograma,
           pasilloNum: rear || primaryAisleNum,
-          pasilloAltNum: rear || sheetRear ? sheetAisleNum || headerAisleNum : headerAisleNum, // los de trasera siguen saliendo al elegir su pasillo
+          pasilloAltNum: rear || sheetRear || sheetSpool ? sheetAisleNum || headerAisleNum : headerAisleNum, // los de trasera siguen saliendo al elegir su pasillo
           pasilloLabel: rear ? placeName(rear).toUpperCase() : primaryAisleLabel,
           mismatchAisle,
           pos,
