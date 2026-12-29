@@ -1,0 +1,82 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Visitas del buscador</title>
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Visitas">
+<meta name="theme-color" content="#1e242b"><meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icono.png"><link rel="icon" type="image/png" href="icono.png">
+<!-- Sin manifest a propósito: así el iPhone guarda en la pantalla de inicio el enlace completo, con la clave. -->
+<style>
+:root{color-scheme:light;--page:#f3f5f8;--card:#fff;--ink:#191919;--ink2:#5c6670;--line:#e3e7ec;--s:#257de0;--track:#cce3fd;--hl:#d91e2a}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#101113;--card:#191919;--ink:#efefef;--ink2:#a3a3a3;--line:#2e2e2e;--s:#338ced;--track:#0e3d7e}}
+*{box-sizing:border-box}body{margin:0;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;background:var(--page);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#1e242b;color:#fff;border-bottom:4px solid var(--hl);padding:calc(16px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left));position:sticky;top:0;z-index:5}
+header>div,main{max-width:960px;margin:0 auto}header>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:19px;margin:0}header small{color:#c3cad2}button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #5b6672;background:transparent;color:#fff;cursor:pointer}button:disabled{opacity:.6}
+main{padding:16px 16px calc(24px + env(safe-area-inset-bottom));display:grid;gap:12px}.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.l{color:var(--ink2);font-size:13px}.v{font-size:32px;font-weight:650;line-height:1.15;margin:4px 0}h2{font-size:15px;margin:0}
+.two{display:grid;grid-template-columns:3fr 2fr;gap:12px}.plot{margin-top:12px;position:relative}svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--ink2);font-size:11px}svg text.n{fill:var(--ink);font-weight:600}.g{stroke:var(--line)}.b{fill:var(--s)}.h{fill:transparent}.h:hover+.b,.h:focus+.b{opacity:.75}.h{outline:none}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--card);padding:6px 10px;border-radius:6px;font-size:13px;display:none;z-index:9;white-space:nowrap}
+.d{margin-top:16px}.d div:first-child{display:flex;justify-content:space-between}.t{height:8px;border-radius:4px;background:var(--track);margin-top:6px}.t i{display:block;height:8px;border-radius:4px;background:var(--s)}
+summary{cursor:pointer;font-weight:600}table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:7px 4px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}th{color:var(--ink2);font-weight:500;font-size:13px}
+@media(max-width:640px){.tiles{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.v{font-size:28px}
+.tiles .card:first-child{grid-column:1/-1}.tiles .card:first-child .v{font-size:56px}.tiles .card:last-child{grid-column:1/-1}}
+#clave{max-width:460px;margin:32px auto;padding:20px}#clave input{font:16px system-ui;width:100%;min-height:44px;margin:12px 0;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--page);color:var(--ink)}#clave button{background:var(--hl);border:0;width:100%}[hidden]{display:none!important}
+</style></head><body>
+<header><div><div><h1>Visitas del buscador</h1><small id="st">Cargando…</small></div><button id="re">Actualizar</button></div></header>
+<form id="clave" class="card" hidden><h2>Esta app es privada</h2><div class="l">Pega aquí tu enlace privado para entrar.</div><input id="ck" autocomplete="off" aria-label="Enlace privado"><button>Entrar</button></form>
+<main id="app" hidden><div class="tiles" id="tiles"></div>
+<section class="card"><h2>Visitas por día</h2><div class="l">Últimos 30 días</div><div class="plot" id="dias"></div></section>
+<div class="two"><section class="card"><h2>A qué hora entran</h2><div class="l">Suma de los últimos 30 días</div><div class="plot" id="horas"></div></section>
+<section class="card"><h2>Desde dónde entran</h2><div class="l">Últimos 30 días</div><div id="eq"></div></section></div>
+<details class="card"><summary>Ver el detalle por día</summary><table><thead><tr><th>Día</th><th>Celular</th><th>Computador</th><th>Total</th></tr></thead><tbody id="tb"></tbody></table></details>
+<div class="l">Cada vez que alguien abre el buscador cuenta como una visita. Recargar la página dentro de los 30 minutos siguientes no suma otra.</div></main>
+<div id="tip"></div>
+<script>
+var $=function(i){return document.getElementById(i)},ult=null;
+function dia(k,o){return new Date(k+'T12:00:00Z').toLocaleDateString('es-CL',Object.assign({timeZone:'UTC'},o))}
+function nf(n){return n.toLocaleString('es-CL')}
+function vis(n){return nf(n)+(n===1?' visita':' visitas')}
+function barras(el,ds,eje){ // ds: [{t,v,x}]
+  var W=el.clientWidth||320,H=190,L=30,B=22,T=18,m=Math.max.apply(null,ds.map(function(d){return d.v})),p=Math.pow(10,Math.floor(Math.log10(Math.max(m,1)))),
+  st=[1,2,5,10].map(function(k){return k*p/2}).filter(function(s){return s>=1&&m/s<=4})[0]||Math.max(1,p*5),top=Math.max(st*Math.ceil(m/st),st*2),
+  y=function(v){return T+(H-T-B)*(1-v/top)},bw=(W-L)/ds.length,w=Math.min(24,Math.max(2,bw-2)),s='<svg height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img">';
+  for(var g=0;g<=top;g+=st)s+='<line class="g" x1="'+L+'" x2="'+W+'" y1="'+y(g)+'" y2="'+y(g)+'"/><text x="'+(L-6)+'" y="'+(y(g)+4)+'" text-anchor="end">'+nf(g)+'</text>';
+  var im=ds.map(function(d){return d.v}).lastIndexOf(m);
+  ds.forEach(function(d,i){var x=L+bw*i+(bw-w)/2,h=y(0)-y(d.v),r=Math.min(4,w/2,h),Y=y(d.v);
+    s+='<rect class="h" tabindex="0" data-t="'+d.t+': '+vis(d.v)+'" x="'+(L+bw*i)+'" y="'+T+'" width="'+bw+'" height="'+(H-T-B)+'"/>';
+    if(d.v)s+='<path class="b" pointer-events="none" d="M'+x+' '+y(0)+'V'+(Y+r)+'Q'+x+' '+Y+' '+(x+r)+' '+Y+'H'+(x+w-r)+'Q'+(x+w)+' '+Y+' '+(x+w)+' '+(Y+r)+'V'+y(0)+'Z"/>';
+    if(m&&i===im)s+='<text class="n" text-anchor="middle" x="'+(x+w/2)+'" y="'+(Y-5)+'">'+nf(d.v)+'</text>';
+    if(eje(i))s+='<text text-anchor="'+(i===ds.length-1?'end':'middle')+'" x="'+(i===ds.length-1?W:L+bw*(i+.5))+'" y="'+(H-5)+'">'+d.x+'</text>'});
+  el.innerHTML=s+'</svg>'}
+function pinta(d){ult=d;var D=d.dias,n=D.length,tot=function(a){return a.reduce(function(s,x){return s+x.c+x.p},0)},hoy=tot(D.slice(-1)),ay=tot(D.slice(-2,-1));
+  var T=[['Hoy',hoy,'Ayer: '+nf(ay)],['Últimos 7 días',tot(D.slice(-7)),'7 días anteriores: '+nf(tot(D.slice(-14,-7)))],['Últimos 30 días',tot(D),'Promedio por día: '+(tot(D)/Math.min(30,Math.max(1,d.activos))).toLocaleString('es-CL',{maximumFractionDigits:1})],['Desde el comienzo',d.total,d.desde?'Desde el '+dia(d.desde,{day:'numeric',month:'long',year:'numeric'}):'Aún sin visitas']];
+  $('tiles').innerHTML=T.map(function(t){return '<div class="card"><div class="l">'+t[0]+'</div><div class="v">'+nf(t[1])+'</div><div class="l">'+t[2]+'</div></div>'}).join('');
+  barras($('dias'),D.map(function(x){return{t:dia(x.k,{weekday:'long',day:'numeric',month:'long'}),v:x.c+x.p,x:dia(x.k,{day:'numeric',month:'short'})}}),function(i){return(n-1-i)%7===0});
+  barras($('horas'),d.horas.map(function(v,i){return{t:i+':00 a '+i+':59',v:v,x:i+' h'}}),function(i){return i%6===0});
+  var c=D.reduce(function(s,x){return s+x.c},0),p=D.reduce(function(s,x){return s+x.p},0);
+  $('eq').innerHTML=[['Celular',c],['Computador',p]].map(function(e){var q=c+p?Math.round(e[1]*100/(c+p)):0;return '<div class="d"><div><span>'+e[0]+'</span><b>'+nf(e[1])+' ('+q+'%)</b></div><div class="t"><i style="width:'+q+'%"></i></div></div>'}).join('');
+  $('tb').innerHTML=D.slice().reverse().map(function(x){return '<tr><td>'+dia(x.k,{weekday:'short',day:'numeric',month:'short'})+'</td><td>'+nf(x.c)+'</td><td>'+nf(x.p)+'</td><td><b>'+nf(x.c+x.p)+'</b></td></tr>'}).join('');
+  $('st').textContent='Actualizado a las '+d.hora}
+var API='https://script.google.com/macros/s/AKfycbw8q3V_B0i2CBaxtgwzeSpc3fj3QZE-qqNLlXqLTQUIIvoP_DlchQ3w13MP7iA13yOStg/exec',mem={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}},del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
+function deEnlace(s){var m=/[#&]k=([A-Za-z0-9_-]{20,})/.exec(s);return m&&m[1]}
+var clave=deEnlace(location.hash)||mem.get('visitas-clave');
+if(clave&&!location.hash)history.replaceState(null,'','#k='+clave); // para que "Agregar a inicio" guarde el enlace completo
+function pide(){clave=null;mem.del('visitas-clave');mem.del('visitas-datos');$('app').hidden=true;$('re').hidden=true;$('clave').hidden=false;$('st').textContent='App privada'}
+$('clave').onsubmit=function(e){e.preventDefault();var k=deEnlace($('ck').value);if(!k){$('st').textContent='Ese enlace no sirve. Pégalo completo.';return}clave=k;history.replaceState(null,'','#k='+k);carga()};
+function muestra(d){$('clave').hidden=true;$('app').hidden=false;$('re').hidden=false;pinta(d)}
+var ocupada=false;
+function carga(){if(!clave)return pide();if(ocupada)return;ocupada=true;$('re').disabled=true;
+  fetch(API,{method:'POST',body:JSON.stringify({k:clave}),credentials:'omit'}).then(function(r){return r.json()}).then(function(d){
+    if(d.error)return pide();mem.set('visitas-clave',clave);mem.set('visitas-datos',JSON.stringify(d));muestra(d)
+  }).catch(function(){$('st').textContent=ult?'Sin conexión. Datos de las '+ult.hora:'No se pudieron leer las visitas. Toca Actualizar.'}).then(function(){ocupada=false;$('re').disabled=false})}
+if(clave){try{var g=JSON.parse(mem.get('visitas-datos'));if(g)muestra(g)}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)carga()});
+$('re').onclick=carga;var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){ult&&pinta(ult)},150)});
+function tip(e){var t=e.target.getAttribute&&e.target.getAttribute('data-t'),b=$('tip');if(!t){b.style.display='none';return}b.textContent=t;b.style.display='block';var r=e.target.getBoundingClientRect(),w=b.offsetWidth;b.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';b.style.top=Math.max(8,r.top-26)+'px'}
+['pointerover','pointerdown','focusin'].forEach(function(n){document.addEventListener(n,tip)});
+carga();setInterval(function(){if(!document.hidden)carga()},120000);
+</script></body></html>
