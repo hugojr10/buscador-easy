@@ -1818,5 +1818,21 @@
     await loadOnline();
   })();
 </script>
+<script>
+  // Anota la visita en un formulario privado de Google: solo fecha, hora y si es celular o computador.
+  // Recargar dentro de 30 minutos no cuenta como otra visita.
+  (function () {
+    try {
+      if (location.hostname !== "hugojr10.github.io") return;
+      if (Date.now() - Number(localStorage.getItem("visita") || 0) < 30 * 60 * 1000) return;
+      const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+      localStorage.setItem("visita", Date.now());
+      fetch("https://docs.google.com/forms/d/e/1FAIpQLScaxVAfxeCFfmtBO3WhiGatogBfmwm2lBG35q7ArtaMDg7QUw/formResponse", {
+        method: "POST", mode: "no-cors", credentials: "omit", keepalive: true,
+        body: new URLSearchParams({ "entry.101196700": mobile ? "Celular" : "Computador" }),
+      }).catch(() => localStorage.removeItem("visita"));
+    } catch (e) {}
+  })();
+</script>
 </body>
 </html>
